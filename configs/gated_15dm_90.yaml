@@ -1,0 +1,5 @@
+# Gated best-case scenario of Section 10.8.1: acceptable error 15 dm at the 90 % level.
+extends: default.yaml
+gates:
+  tau_req_m: 1.5
+  alpha: 0.10

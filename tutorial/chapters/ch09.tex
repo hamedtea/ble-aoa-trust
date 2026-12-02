@@ -1,0 +1,152 @@
+\section{Plane-constrained localization from one anchor}
+\textbf{Goal.} Chapters~7 and~8 give, for every packet, an angle $(\mathrm{az},\mathrm{el})$ with a standard deviation $\sigma$ and fuse several packets at the angle level (Eq.~(59)). This chapter turns the angles into a \emph{position on the floor}. One anchor measures two angles and no range, but if the tag height is known the measured ray meets a known plane in one point (Section~9.1). The angle uncertainty becomes a position covariance by the same delta method as in Section~7.2, and the same inverse-variance weights fuse several packets (9.2). Section~9.3 evaluates the five estimators with four weightings, 9.4 gives the best choices and a direction that was dropped, and Chapter~10 builds the trust flags on the result.
+
+\begin{center}\begin{minipage}{\textwidth}\centering\footnotesize\renewcommand{\arraystretch}{0.9}
+\begin{minipage}{\textwidth}{\textbf{Table 19:} Parameters of Chapter 9.}\end{minipage}\par\smallskip
+\begin{tabular}{@{}p{4.8cm}@{\hspace{8pt}}p{9.4cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$(x_a,y_a,z_a)$ & anchor position, $z_a=2.6$\,m\\
+$z_t$, $h$ & tag height ($0$ on the floor); $h=z_a-z_t$\\
+$\mathrm{az},\mathrm{el}$ & estimated angles, clipped to $\pm70^\circ$\\
+$(x,y)$, $L$ & floor point (Eq.~(62)); range\\
+$(x_{\mathrm{tr}},y_{\mathrm{tr}})$ & true position; error = distance (m)\\
+weighting & equal, RFF-A, RFF-B, own $\sigma$\\
+$\sigma_{\mathrm{az}},\sigma_{\mathrm{el}}$ & angle standard deviations (Chapter~7)\\
+$J$, $\Sigma_p$ & Jacobian, position covariance (Eqs.~(63), (64))\\
+$\hat{\mathbf p}_i$, $\Sigma_i$ & fix and covariance of packet or anchor $i$\\
+$\hat{\mathbf p}$ & fused floor point (Eq.~(65))\\
+$K$ & packets per anchor ($1,5,10$; 200 draws)\\
+LOS, NLOS, mixed & scenarios; median / 95th percentile\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\subsection{From two angles to a floor point}
+\textbf{Principle.} An anchor measures two angles and no range. If the tag height $z_t$ is known, however, the tag lies on a horizontal plane of known height, and intersecting the measured ray with that plane yields $(x,y)$: one anchor suffices. With $h=z_a-z_t$ ($=2.6$\,m for floor tags) the closed-form angles of Eq.~(7) invert to
+\begin{equation}
+x=x_a-h\tan\mathrm{az},\qquad
+y=y_a-\frac{h\tan\mathrm{el}}{\cos\mathrm{az}},\qquad
+L=\frac{h}{\cos\mathrm{el}\,\cos\mathrm{az}} .
+\end{equation}
+The range $L$ is a by-product. The estimated angles are clipped to $\pm70^\circ$ before the inversion, where the tangent still behaves.
+
+\textbf{Sensitivity.} A height error $dz$ moves the fix by about $dz\tan(\text{angle})$. If the height is unknown, two or more anchors are needed and the rays are intersected by (weighted) least squares (triangulation, a later task). Typical applications are an AGV on a known floor, a worker whose height follows a known distribution, tools on discrete shelf heights, and the 3D-to-2D handover at a gate of known height (Figure~30).
+
+\begin{center}\includegraphics[width=0.92\textwidth]{fig30.pdf}\par\smallskip
+\begin{minipage}{\textwidth}{\small\textbf{Figure 30:} Side view of the plane-constrained principle.}\end{minipage}\end{center}
+
+\begin{proofbox}[Check with the worked example]
+Anchor .102 at $(1.763,0)$\,m, estimated $\mathrm{az}=34.1^\circ$, $\mathrm{el}=0^\circ$: $x=1.763-2.6\tan34.1^\circ=0.00$\,m and $y=0-2.6\cdot0=0$, i.e.\ the tag at $(0,0)$. An azimuth error of $5^\circ$ would move $x$ by about $h/\cos^2(34.1^\circ)\cdot0.087=0.33$\,m (the derivative $\partial x/\partial\mathrm{az}$ of Eq.~(63) below): errors grow with $h$ and with steep angles.
+\end{proofbox}
+
+\subsection{Uncertainty and fusion}
+\textbf{Propagation.} The standard deviations $\sigma_{\mathrm{az}},\sigma_{\mathrm{el}}$ of the angles (raw, or calibrated by method A or B, Eqs.~(53)--(56)) are propagated through the inversion (62) exactly as the direction cosines were propagated to the angles in Section~7.2: Eq.~(47) with the input $(\mathrm{az},\mathrm{el})$, the covariance $\mathrm{diag}(\sigma_{\mathrm{az}}^2,\sigma_{\mathrm{el}}^2)$ (independent angles, as in Eq.~(48)) and the floor point $(x,y)$ as output. The Jacobian is
+\begin{equation}
+J=\begin{pmatrix}\partial x/\partial\mathrm{az}&\partial x/\partial\mathrm{el}\\[2pt]\partial y/\partial\mathrm{az}&\partial y/\partial\mathrm{el}\end{pmatrix}
+=\begin{pmatrix}-\dfrac{h}{\cos^2\mathrm{az}}&0\\[8pt]-\dfrac{h\tan\mathrm{el}\,\tan\mathrm{az}}{\cos\mathrm{az}}&-\dfrac{h}{\cos^2\mathrm{el}\,\cos\mathrm{az}}\end{pmatrix},
+\end{equation}
+and the position covariance is
+\begin{equation}
+\Sigma_p=J\,\mathrm{diag}(\sigma_{\mathrm{az}}^2,\sigma_{\mathrm{el}}^2)\,J^\top .
+\end{equation}
+The map is smooth and known in closed form, so no numerical derivative is needed. Unlike the angle covariance of Eq.~(48), $\Sigma_p$ is not diagonal: $\partial y/\partial\mathrm{az}\ne0$ except at $\mathrm{el}=0$ or $\mathrm{az}=0$. All entries grow with $h$ and with steep angles, which is the effect seen in the worked example; the first-order result is rough when the calibrated $\sigma$ is large ($20$--$30^\circ$), which is why Section~10.2 uses the radius $\sqrt{\mathrm{tr}\,\Sigma_p}$ only as a feature.
+
+\textbf{Fusion.} Floor points $\hat{\mathbf p}_i$ of several packets or anchors are fused with inverse-covariance weights,
+\begin{equation}
+\hat{\mathbf p}=\Big(\sum_i\Sigma_i^{-1}\Big)^{-1}\sum_i\Sigma_i^{-1}\hat{\mathbf p}_i ,
+\end{equation}
+the matrix form of the $1/\sigma^2$ weights of Eq.~(59); equal weights give the plain mean. This is a fusion of single-anchor fixes, not a triangulation. The position error is the Euclidean distance in metres between the fused floor point and the true position $(x_{\mathrm{tr}},y_{\mathrm{tr}})$.
+
+
+\begin{proofbox}[Where Eq.~(65) comes from]
+\textbf{Terms.} $\hat{\mathbf p}_i$ is the floor fix of packet or anchor $i$ (Eq.~(62)), $\Sigma_i$ its covariance (Eq.~(64)), $\Sigma_i^{-1}$ the precision matrix (large where the fix is certain). $\sum_i\Sigma_i^{-1}$ is the total precision; its inverse normalises the weights and is the covariance of $\hat{\mathbf p}$ for independent errors.
+
+\textbf{Derivation.} Model each fix as $\hat{\mathbf p}_i=\mathbf p+\boldsymbol\varepsilon_i$ with independent $\boldsymbol\varepsilon_i\sim\mathcal N(\mathbf 0,\Sigma_i)$. The maximum-likelihood position minimises $Q(\mathbf p)=\sum_i(\hat{\mathbf p}_i-\mathbf p)^\top\Sigma_i^{-1}(\hat{\mathbf p}_i-\mathbf p)$. Setting $\partial Q/\partial\mathbf p=-2\sum_i\Sigma_i^{-1}(\hat{\mathbf p}_i-\mathbf p)=\mathbf 0$ gives $\big(\sum_i\Sigma_i^{-1}\big)\mathbf p=\sum_i\Sigma_i^{-1}\hat{\mathbf p}_i$, which is Eq.~(65). For one coordinate it is the weighted mean of Eq.~(59) with $w_i=1/\sigma_i^2$; for identical $\Sigma_i$ the matrices cancel and $\hat{\mathbf p}$ is the plain mean.
+
+\textbf{Limits.} Independence and correct $\Sigma_i$ are assumptions: the systematic, position-specific part of the error is shared by all packets and is not reduced by averaging, which is why RBF and RFF gain little from weighting (Table~21).
+\end{proofbox}
+
+\subsection{Evaluation and results}
+\textbf{Protocol.} The protocol of Chapter~8 is repeated on the floor. At each tag position $K\in\{5,10\}$ packets are drawn per anchor that sees the position (200 draws per position and scenario, seed 0). The five estimators (OLS, MUSIC, PDDA, RBF, RFF) are combined with four weightings: equal, RFF-A and RFF-B (the calibrated variances of Eqs.~(53) and (55), Section~7.4) and own $\sigma$ (Eq.~(61)); the weights enter through $\Sigma_i$ in Eq.~(65). The median and the 95th percentile of the position error over all draws are reported for LOS, NLOS and mixed packets.
+
+\textbf{Headline.} Table~20 gives the best weighting per scenario at $K=10$; the complete $K=10$ results are in Table~21 and the bars of Figure~31 (and Table~22 in Section~9.4 for $K=5$ and $10$).
+
+\begin{center}\begin{minipage}{\textwidth}\centering\small
+\begin{minipage}{\textwidth}{\small\textbf{Table 20:} Best weighting per scenario at $K=10$ (position error in metres, median / 95th percentile).}\end{minipage}\par\smallskip
+\begin{tabular}{llp{7.2cm}}\toprule
+Scenario & $K$ & Best median / 95th percentile (m)\\\midrule
+LOS & 10 & PDDA + RFF-A 0.30 / 0.54; MUSIC + RFF-A 0.30 / 0.53\\
+NLOS & 10 & MUSIC + RFF-B 0.63 / 1.32 (OLS + own $\sigma$ 0.65 / 1.07; RFF + RFF-B has the best 95th: 0.80 / 1.02)\\
+mixed & 10 & MUSIC + own $\sigma$ 0.33 / 0.98 (PDDA + own $\sigma$ 0.33 / 0.97; RFF + own $\sigma$ has the best 95th: 0.71 / 0.96)\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\textbf{Full results.} Table~21 lists all 20 combinations at $K=10$. Equal weights are the weak point of the physics estimators on NLOS and mixed data (OLS 2.01\,/\,7.33\,m on NLOS in the table), because a few packets with a bad plane-wave fit dominate the mean; any of the three weightings brings the NLOS median to $0.63$--$0.68$\,m. This is the position-level counterpart of Table~18: own-$\sigma$ weights help the physics estimators most, whereas RBF and RFF change little with the weighting (NLOS median $0.80$--$0.95$\,m, 95th percentile $1.02$--$1.16$\,m) because their errors are systematic. On LOS the physics estimators are best (median $0.30$--$0.39$\,m against $0.47$--$0.74$\,m for RBF and RFF).
+
+
+
+
+\begin{center}\begin{minipage}{\textwidth}\centering\small
+\begin{minipage}{\textwidth}{\small\textbf{Table 21:} Plane-constrained localization, $K=10$ packets per anchor: position error in metres (median / 95th percentile).}\end{minipage}\par\smallskip
+\begin{tabular}{llccc}\toprule
+Estimator & Weights & LOS & NLOS & mixed\\\midrule
+OLS & equal & 0.35 / 1.11 & 2.01 / 7.33 & 1.09 / 4.51\\
+ & RFF-A & 0.31 / 0.55 & 0.67 / 1.23 & 0.34 / 1.13\\
+ & RFF-B & 0.30 / 0.57 & 0.65 / 1.23 & 0.34 / 1.06\\
+ & own $\sigma$ & 0.31 / 0.58 & 0.65 / 1.07 & 0.34 / 0.98\\
+MUSIC & equal & 0.33 / 0.95 & 1.78 / 5.54 & 0.94 / 3.81\\
+ & RFF-A & 0.30 / 0.53 & 0.67 / 1.31 & 0.34 / 1.16\\
+ & RFF-B & 0.30 / 0.57 & 0.63 / 1.32 & 0.34 / 1.11\\
+ & own $\sigma$ & 0.30 / 0.56 & 0.65 / 1.09 & 0.33 / 0.98\\
+PDDA & equal & 0.39 / 1.84 & 1.67 / 6.53 & 1.05 / 3.59\\
+ & RFF-A & 0.30 / 0.54 & 0.67 / 1.20 & 0.35 / 1.03\\
+ & RFF-B & 0.30 / 0.58 & 0.64 / 1.23 & 0.34 / 0.98\\
+ & own $\sigma$ & 0.30 / 0.57 & 0.68 / 1.09 & 0.33 / 0.97\\
+RBF & equal & 0.70 / 0.94 & 0.95 / 1.15 & 0.83 / 1.06\\
+ & RFF-A & 0.58 / 0.79 & 0.89 / 1.07 & 0.70 / 0.99\\
+ & RFF-B & 0.47 / 0.81 & 0.83 / 1.08 & 0.61 / 0.97\\
+ & own $\sigma$ & 0.69 / 0.87 & 0.89 / 1.08 & 0.76 / 1.02\\
+RFF & equal & 0.74 / 0.94 & 0.89 / 1.16 & 0.80 / 1.07\\
+ & RFF-A & 0.60 / 0.86 & 0.82 / 1.05 & 0.70 / 0.98\\
+ & RFF-B & 0.47 / 0.89 & 0.80 / 1.02 & 0.59 / 0.98\\
+ & own $\sigma$ & 0.67 / 0.88 & 0.84 / 1.02 & 0.71 / 0.96\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\begin{center}\includegraphics[width=0.72\textwidth]{fig31.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 31:} Position error (m) for $K=5$ (top) and $K=10$ (bottom) packets per anchor: bars median, dots 95th percentile, star best median, pink ring best 95th percentile. Values above 3\,m are capped and marked.\end{minipage}\end{center}
+
+
+
+\subsection{Best choices and a direction that was dropped}
+\textbf{Best choices.} Table~22 lists the best weighting per scenario and $K$.
+
+\begin{center}\begin{minipage}{\textwidth}\centering\small
+\begin{minipage}{\textwidth}{\small\textbf{Table 22:} Best weighting per scenario and $K$ (position error in metres, median / 95th percentile).}\end{minipage}\par\smallskip
+\begin{tabular}{llll}\toprule
+Scenario & $K$ & Best median & Best 95th percentile\\\midrule
+LOS & 5 & PDDA + own $\sigma$: 0.29 / 0.63 & MUSIC + RFF-A: 0.30 / 0.59\\
+LOS & 10 & PDDA + RFF-A: 0.30 / 0.54 & MUSIC + RFF-A: 0.30 / 0.53\\
+NLOS & 5 & MUSIC + own $\sigma$: 0.65 / 1.29 & RFF + RFF-A: 0.83 / 1.12\\
+NLOS & 10 & MUSIC + RFF-B: 0.63 / 1.32 (OLS + own $\sigma$: 0.65 / 1.07) & RFF + RFF-B: 0.80 / 1.02\\
+mixed & 5 & PDDA + own $\sigma$: 0.35 / 1.08 & RBF + RFF-B: 0.60 / 1.04\\
+mixed & 10 & MUSIC + own $\sigma$: 0.33 / 0.98 (PDDA + own $\sigma$: 0.33 / 0.97) & RFF + own $\sigma$: 0.71 / 0.96\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+Over all scenarios and $K=5,10$ the physics estimators (MUSIC, OLS, PDDA) with own $\sigma$ are the best all-round choice (median about $0.44$\,m, 95th percentile about $0.94$\,m); PDDA with RFF-A is next ($0.44/0.99$\,m). RFF with RFF-A has the best NLOS 95th percentile at $K=5$ ($1.12$\,m) but a higher median ($0.83$\,m), and on NLOS and mixed data the RBF/RFF estimators have the best 95th percentile in all four cases (about $1.0$--$1.1$\,m; on mixed data with $K=10$ PDDA with own $\sigma$ is within $0.01$\,m). Equal weights for OLS, MUSIC and PDDA on NLOS or mixed data give 95th percentiles of $3.6$--$8.6$\,m and should be avoided: on NLOS the role of weighting is to bring the accuracy from the metre level to the decimetre level, and RBF/RFF are competitors there. For RBF/RFF any weighting gives a 95th percentile of about $0.8$--$1.2$\,m (RFF-B gives the best median for them, $0.63$\,m on average), and equal weights give the worst median ($0.82$\,m). At $K=1$ the NLOS 95th percentile of the physics estimators is $13$--$21$\,m under all weightings, since a single packet has nothing to fuse. Differences among the top choices are at the centimetre level, within what eight positions can resolve. Figure~32 shows the complete error distributions.
+
+\begin{center}\includegraphics[width=0.72\textwidth]{fig32.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 32:} Position-error CDFs, $K=10$, rows: LOS, NLOS, mixed; columns: estimators; curves: the four weightings. On NLOS the CDFs of the physics estimators with equal weights have very long tails.\end{minipage}\end{center}
+
+\begin{todobox}[To do: a confidence-aware position estimator (a direction that was dropped)]
+A confidence-aware RBF position estimator was explored: a conformal calibration of the Bayesian RBF variance, propagated to a floor-point region as in Eqs.~(63)--(64). The raw RBF variance is about 3 times overconfident (coverage $0.36$, against $0.21$ for the raw RFF variance in Section~7.3) and carries almost no rank information (Spearman $0.05$, NLOS AUROC $0.51$; for the RFF variance the Spearman correlation is $0.55$, see the box in Section~7.3); the calibrated regions had a radius of $45$--$56^\circ$, a sharpness gain only through LOS/NLOS adaptivity. The direction was dropped in favour of flags for single-anchor estimates (Chapter~10). Reopening it would need:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}
+\item a variance with rank information (Spearman clearly above $0.05$), for example the RFF variance of Chapter~7 instead of the RBF one;
+\item its recalibration by method A or B (Section~7.4), with the coverage checked per held-out position before it is propagated;
+\item the propagation to a floor region with Eqs.~(63)--(64), compared with the trust and $\sigma$-EC flags of Chapter~10.
+\end{enumerate}
+\end{todobox}
+
+\begin{checkbox}[Check yourself]
+(1) Why does a wrong assumed tag height produce a position error that grows with the angle from the boresight? (2) Which entries of $\Sigma_p$ in Eq.~(64) vanish at $\mathrm{el}=0$? (3) Why is the 95th percentile of the equal-weight physics estimators on NLOS so much larger than their median?
+\end{checkbox}

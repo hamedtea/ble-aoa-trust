@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+title: "BLE AoA nested-trust pipeline (V0)"
+message: "If you use this software, please cite it as below."
+type: software
+version: 0.1.0
+authors:
+  - family-names: Talebian
+    given-names: Hamed
+# TODO before publishing: add the DOI / repository URL and the date-released field.

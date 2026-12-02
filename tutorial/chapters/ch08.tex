@@ -1,0 +1,84 @@
+\section{Weighted angle estimation (WAE)}
+\textbf{Goal.} A single packet gives a noisy angle, but a tag usually sends many packets from the same position. Chapter~7 gave every packet a standard deviation $\sigma$; this chapter uses $\sigma$, and $\sigma$ from other sources, to weight the \emph{fusion of $K$ packets at the angle level}. Chapter~9 repeats the same idea at the position level. Section~8.1 states the protocol and the weighted mean (Eq.~(59)), 8.2 the four weight generators (Eqs.~(60)--(61)) and 8.3 the results.
+
+\begin{center}\begin{minipage}{\textwidth}\centering\footnotesize\renewcommand{\arraystretch}{0.9}
+{\textbf{Table 17:} Parameters of Chapter 8.}\par\smallskip
+\begin{tabular}{@{}p{4.8cm}@{\hspace{8pt}}p{9.4cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$K$ & packets drawn per position and anchor ($1,5,10$; 200 draws)\\
+$\hat\theta_i$, $\sigma_i$ & angle ($\mathrm{az}$ or $\mathrm{el}$) and standard deviation of packet $i$\\
+$w_i$, $\bar\theta$ & weight of packet $i$; fused angle (Eq.~(59))\\
+$e_{\mathrm{az}}$, $e_{\mathrm{el}}$ & angle errors; 2D error $\sqrt{e_{\mathrm{az}}^2+e_{\mathrm{el}}^2}$\\
+$\gamma_k$, $\boldsymbol\theta_k$, $b_k$ & mean-matching factor and ridge-regression parameters of estimator $k$\\
+$\mathbf x$ & features of the own-$\sigma$ model (Eq.~(60))\\
+$\lambda_1,\lambda_2$, $C_{\min}$ & two largest eigenvalues of the packet covariance; minimum phase-fit cost\\
+LOS, NLOS, mixed & scenarios; errors are median / 95th percentile in degrees\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\subsection{Design}
+\textbf{Protocol.} For each (tag position, anchor) pair, $K\in\{1,5,10\}$ packets are drawn at random (200 draws) from the LOS packets, the NLOS packets or both pooled (``mixed''). The weighting is applied \emph{after} the estimator (OLS, MUSIC, PDDA, RBF or RFF): the per-axis fused angle of the $K$ packets is the weighted mean
+\begin{equation}
+\bar\theta=\frac{\sum_{i=1}^{K}w_i\hat\theta_i}{\sum_{i=1}^{K}w_i},\qquad w_i=\frac1{\sigma_i^2},\qquad\theta\in\{\mathrm{az},\mathrm{el}\}.
+\end{equation}
+This is inverse-variance weighting, the one-dimensional case of the maximum-likelihood combination derived for positions in the box after Eq.~(65). The 2D angle error is $\sqrt{e_{\mathrm{az}}^2+e_{\mathrm{el}}^2}$ against the corrected geometric reference (Eq.~(7)). Angles of different anchors are not averaged at the angle level: the anchors see the tag from different directions, and their information is combined at the position level in Chapter~9. With $K=1$ the weights have no effect.
+
+\subsection{Weight generators}
+\textbf{Equal.} $w_i=1$: the plain mean (for $K=1$ the estimator itself).
+
+\textbf{RFF-A and RFF-B.} The calibrated RFF variances of method A or B (Section~7.4, Eqs.~(53)--(56)) are applied to every estimator. Because A is a global scale of the Bayesian variance, its relative weights equal those of the raw Bayesian variance, which is all that a weighted mean uses.
+
+\textbf{Own $\sigma$ (OWE).} Each estimator predicts the standard deviation of its \emph{own} angle error from the packet's plane-wave fit quality, the RSSI and the estimated angles,
+\begin{equation}
+\mathbf x=\big[\log(\lambda_1/\lambda_2),\ \log C_{\min},\ \mathrm{RSSI},\ |\widehat{\mathrm{az}}|,\ |\widehat{\mathrm{el}}|\big],
+\end{equation}
+\begin{equation}
+\sigma_k=\sqrt{\gamma_k\exp\!\big(\boldsymbol\theta_k^\top\mathbf x+b_k\big)},
+\end{equation}
+with $\lambda_1,\lambda_2$ the two largest eigenvalues of the packet covariance (a large ratio means one dominant plane wave) and $C_{\min}$ the minimum of the estimator's phase-fit cost. The parameters $\boldsymbol\theta_k,b_k$ come from a ridge regression of the log squared error, trained leave-one-position-out; the construction is the one of method B (log-variance regression and mean matching, Eqs.~(54)--(55)) with different features. $\gamma_k=\overline{e_k^2}/\overline{\exp(\boldsymbol\theta_k^\top\mathbf x+b_k)}$ is the mean-matching factor, chosen so that about 90\% of the true angles fall inside the stated region.
+
+\subsection{Results}
+Table~18 gives the $K=10$ results, Figure~28 the bars (median, whisker to the 95th percentile) for $K=5$ and $K=10$, and Figure~29 the 95th percentile for $K=1,5,10$ with equal and own-$\sigma$ weights.
+
+\begin{center}\begin{minipage}{\textwidth}\centering\small
+\begin{minipage}{\textwidth}{\small\textbf{Table 18:} Angle-level weighted fusion, $K=10$ packets per anchor: 2D angle error in degrees (median / 95th percentile).}\end{minipage}\par\smallskip
+\begin{tabular}{llccc}\toprule
+Estimator & Weights & LOS & NLOS & mixed\\\midrule
+OLS & equal & 7.0 / 15.3 & 20.4 / 49.1 & 12.7 / 32.2\\
+ & RFF-A & 7.0 / 14.3 & 19.5 / 44.9 & 10.9 / 29.3\\
+ & RFF-B & 7.3 / 14.8 & 18.1 / 50.4 & 9.4 / 27.6\\
+ & own $\sigma$ & 7.4 / 13.3 & 15.0 / 31.2 & 8.6 / 21.9\\
+MUSIC & equal & 6.9 / 13.3 & 19.1 / 50.3 & 12.6 / 31.1\\
+ & RFF-A & 6.9 / 12.5 & 18.1 / 45.9 & 10.9 / 28.2\\
+ & RFF-B & 7.3 / 13.0 & 17.0 / 49.8 & 9.9 / 28.1\\
+ & own $\sigma$ & 7.6 / 13.0 & 15.3 / 32.2 & 9.4 / 23.0\\
+PDDA & equal & 7.5 / 22.4 & 19.2 / 48.3 & 12.8 / 32.7\\
+ & RFF-A & 7.3 / 23.2 & 18.4 / 44.2 & 10.6 / 30.9\\
+ & RFF-B & 7.7 / 21.3 & 17.2 / 46.9 & 9.3 / 28.4\\
+ & own $\sigma$ & 7.3 / 19.5 & 16.2 / 31.9 & 8.8 / 25.4\\
+RBF & equal & 11.6 / 34.5 & 19.6 / 38.1 & 15.7 / 35.9\\
+ & RFF-A & 11.9 / 34.3 & 19.4 / 38.2 & 15.5 / 35.7\\
+ & RFF-B & 12.6 / 34.2 & 19.2 / 37.5 & 15.2 / 35.4\\
+ & own $\sigma$ & 15.3 / 34.8 & 18.9 / 35.9 & 16.8 / 35.0\\
+RFF & equal & 13.5 / 33.1 & 17.7 / 37.6 & 16.0 / 35.5\\
+ & RFF-A & 14.1 / 32.9 & 17.6 / 37.0 & 16.0 / 34.6\\
+ & RFF-B & 14.8 / 32.8 & 18.2 / 36.6 & 16.5 / 34.4\\
+ & own $\sigma$ & 16.5 / 33.8 & 18.3 / 35.4 & 17.2 / 34.5\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+Weighting helps on NLOS and mixed data, where the packets differ most (on LOS it changes little), and own-$\sigma$ weights are the strongest for the physics estimators, because they know when the plane-wave fit is bad. Fusing ten packets removes much of the random error but not a systematic position-specific bias. In detail:
+
+\begin{center}\includegraphics[width=0.72\textwidth]{fig28.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 28:} 2D angle error for $K=5$ (top) and $K=10$ (bottom) packets per anchor. Bars: median for equal, RFF-A, RFF-B and own-$\sigma$ weights; dots: 95th percentile; star: best median; pink ring: best 95th percentile.\end{minipage}\end{center}
+
+\textbf{Observations.} (i) The physics-based estimators gain strongly from own-$\sigma$ weights, e.g.\ mixed, $K=10$, median/95th percentile: OLS $12.7/32.2^\circ\to8.6/21.9^\circ$; on NLOS the OLS 95th percentile falls from $49.1^\circ$ to $31.2^\circ$. Own $\sigma$ gives the best 95th percentile for OLS and PDDA in all scenarios and for MUSIC in all but LOS with $K=10$, where RFF-A is marginally better; on LOS the median gain is within $1^\circ$. (ii) RBF and RFF gain at most $0.7^\circ$ in the median and $3.4^\circ$ in the 95th percentile from any weighting, and own $\sigma$ gives a worse median for them on LOS ($+2.5$ to $+3.7^\circ$): their errors are systematic (bias-like), so averaging and weighting do little. (iii) At $K=1$ RBF/RFF are far better on NLOS (95th percentile $43/49^\circ$ against $125^\circ$ for OLS) and on mixed ($43/46^\circ$ against $86^\circ$), while on LOS the physics estimators are better (MUSIC $27^\circ$ against $40^\circ$ for RBF). (iv) The largest median gain of a weighting over equal weights for the learning-based estimators is below $1^\circ$ ($0.7^\circ$); the ``about $20^\circ$'' gain quoted in the presentation refers to the 95th percentile of the physics estimators on NLOS and mixed data ($21^\circ$ for PDDA on NLOS with $K=5$). A $20^\circ$ angle error corresponds to about 47\,cm at a range of 3\,m.
+
+\begin{center}\includegraphics[width=0.72\textwidth]{fig29.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 29:} 95th-percentile 2D angle error with equal weights and with own-$\sigma$ weights for $K=1,5,10$ packets per anchor. At $K=1$ the weights have no effect.\end{minipage}\end{center}
+
+\begin{checkbox}[Check yourself]
+(1) Why do the weights have no effect at $K=1$? (2) Why does own $\sigma$ help OLS on NLOS but not RBF and RFF? (3) Why can fusing ten packets not remove a position-specific bias?
+\end{checkbox}
+
+

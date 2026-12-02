@@ -1,0 +1,207 @@
+\section{Limitations, checklist, open tasks and code repository}
+\textbf{Goal.} This chapter states what the numbers of Chapters~5--10 can and cannot support (Section~11.1), gives a checklist for repeating the study on a new data set (11.2), collects every open task of the tutorial in one place (11.3) and proposes the layout of the code as a repository (11.4). The references of the whole tutorial follow at the end; [32]--[39] are those cited in Chapter~10.
+
+\subsection{Assumptions and limitations}
+\textbf{Data.}
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Few positions.} There are eight tag positions, all on the boundary of the square and none at the centre $(1,1)$; a leave-one-position-out (LOPO) fold trains on seven. The learning-based estimators see few distinct angles, so the LOPO figures are the honest ones and the random and time-block figures are optimistic. The units that are independent are the positions, not the 7\,087 packets: random draws within a position are correlated, no bootstrap over positions has been computed, and centimetre differences between top choices cannot be resolved.
+\item \textbf{One anchor sees three LOS positions.} In single-anchor mode no anchor covers all tag positions with LOS packets, and one anchor cannot detect a systematic offset that belongs to one position (tag $(0,2)$). The LOS/NLOS label is confounded with position at $(1,2)$ (LOS only) and was never given to the models.
+\item \textbf{Reference.} The u-blox \texttt{est} column is filtered by an undocumented procedure; \texttt{est\_raw} is the like-for-like single-packet reference.
+\end{itemize}
+\textbf{Model and geometry.}
+\begin{itemize}\setlength\itemsep{1pt}
+\item The square array layout and the phase sign were chosen by phase coherence, not by a documented reference; the single-source plane-wave model ignores mutual coupling and element patterns, and the amplitudes are discarded for the angle. The per-antenna offsets did not help under LOPO.
+\item The plane-constrained position assumes known anchor and tag heights (an error $dz$ gives about $dz\tan(\text{angle})$); the Jacobian propagation of Eqs.~(63)--(66) is first-order.
+\item On NLOS packets the learning-based estimators (RBF $21.9^\circ$, RFF $23.0^\circ$) beat the plane-wave ones ($31$--$32^\circ$) but not the constant mean direction ($20.2^\circ$); a gain over MUSIC is therefore not a skill.
+\end{itemize}
+\textbf{Uncertainty, flags and the gated scenario.}
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Leakage.} The pipeline of Chapter~10 is nested: in every outer fold the RFF, the scales of methods A and B, the trust model with $t^\ast$ and the map $\kappa$ are rebuilt from the inner folds, so the first-order leakage is removed. Choices made once on all data remain: $C=0.05$, the 79\% quantile $\tau_q$, $\tau_\zeta=1.14$ and $c=2.15$; the map $\kappa$ of the gated scenario is fitted in sample on the inner packets.
+\item \textbf{The trust score is only approximately calibrated}: its reliability curve is close to the diagonal, not on it (Figures~33--35), and it was not recalibrated (isotonic or Platt).
+\item \textbf{$\sigma$-EC depends on $\tau_\zeta$.} The class shares move strongly with the threshold (overconfident NLOS packets under LOPO: 683 at $\tau_\zeta=1.14$, 18 at 1.19), and $\sigma$-EC alone is not a selector (precision $75$--$85\%$ under LOPO); $\sigma_C$ enters only through $\zeta$, a function of $\sigma_r$ alone.
+\item \textbf{The conformal bound is approximate.} Exchangeability does not hold between the packets of one position, and a new position breaks it, so the coverage at $\hat q$ is $89$--$97\%$ for most sets and $80\%$ for NLOS with time-block folds, not a guarantee.
+\item \textbf{The gated scenario was run once} ($\tau_{\mathrm{req}}=15$~dm, 90\%). The yield under LOPO is low (22, 3 and 13\% for LOS, NLOS and mixed) and the valid packets sit at few positions (LOS: 82\% at $(1.763,0)$ and 0--6\% at most others).
+\end{itemize}
+
+\subsection{Checklist for a new data set}
+\begin{enumerate}\setlength\itemsep{1pt}
+\item Fix the frames and the true angles (Eq.~(2)); verify them against a reference estimator on LOS packets.
+\item Remove the CFO per packet and form unit-modulus phasors relative to the reference antenna.
+\item Choose the array layout and the phase sign by phase coherence; estimate per-antenna offsets from LOS packets \emph{inside} each training fold and check under LOPO that they help (here they did not).
+\item Run the physics-based estimators first; they give the LOS benchmark (here about $10^\circ$ median).
+\item Train learning-based estimators only with a group-aware protocol (leave one position, room or day out); report the median and the 90th and 95th percentile, always next to the constant-direction baseline.
+\item Measure the coverage of every uncertainty against the true angle at each held-out position; rescale with method A before using $\sigma$ as a weight or a radius.
+\item Rebuild every fitted part in each outer fold from the inner folds (features, scales, trust model and its threshold, the $\sigma$-EC map); never choose a threshold on the test positions.
+\item Add flags only with features that need no ground truth; report the trusted share, the precision and the recall per protocol and position, and say ``no position'' for the rest.
+\item For $\sigma$-EC state the reference distribution ($\chi^2_2$, $c=2.15$) and the threshold $\tau_\zeta$, and show the class shares for a few values of $\tau_\zeta$.
+\item For a requirement $\tau_{\mathrm{req}}$ and level $1-\alpha$, take the conformal bound at level $\lceil(n+1)(1-\alpha)\rceil/n$ from the gated inner out-of-fold packets (at least 30), report the coverage and the yield, and name the leakage and exchangeability limits that remain.
+\end{enumerate}
+
+\subsection{Open tasks}
+Every ``To do'' box of the tutorial is listed here by chapter; the boxes in the chapters keep the reasoning. Each task starts unchecked.
+
+\textbf{Chapter 5: tuning of the learning-based estimators.}
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\item[$\square$] Choose $\lambda$ (grid $10^{-4}$ to $10^{3}$) by an inner LOPO loop on the training positions of each outer fold.
+\item[$\square$] Do the same for $M$, $D$, the kernel widths and the choice of features (with or without calibration).
+\item[$\square$] Report every result next to the constant-direction baseline ($20.2^\circ$) and the effective number of parameters.
+\item[$\square$] Repeat the uncertainty calibration (Section~7.4) after tuning, because $\lambda$ and $\beta$ enter the variance.
+\end{itemize}
+\textbf{Chapter 9: a confidence-aware position estimator.}
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\item[$\square$] Use a variance with rank information (Spearman clearly above 0.05), for example the RFF variance instead of the RBF one.
+\item[$\square$] Recalibrate it by method A or B and check the coverage per held-out position before propagating it.
+\item[$\square$] Propagate it to a floor region with Eqs.~(63)--(64) and compare with the trust and $\sigma$-EC flags.
+\end{itemize}
+\textbf{Chapter 10, Section 10.4: from a trust flag to a bound on the tail.}
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\item[$\square$] Plot a risk--coverage curve (90th, 95th and 99th percentile of the error against the trusted share) per protocol and regime, with bootstrap intervals over tag positions.
+\item[$\square$] Make the bound a guarantee: choose the threshold on the inner folds so that $P(\text{error}>\tau\mid\text{trusted})\le\alpha$ with a stated confidence, and test it on the held-out positions.
+\item[$\square$] Repeat with OLS, MUSIC, PDDA, RBF and the $K=5$ fusion and compare their tails at equal coverage.
+\item[$\square$] Start from a requirement (for example 95\% within 1~m) and report the largest deliverable share per regime; use several anchors to raise it for NLOS.
+\end{itemize}
+\textbf{Chapter 10, Section 10.6: how we want to use the trust flag.}
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\item[$\square$] Gate the position fusion with $K=5$ by the flag (or give untrusted estimates a larger variance) and test whether the 95th percentile of the fused error drops.
+\item[$\square$] Trigger a particle filter with the calibrated $\sigma$ as likelihood width and $P$ as weight; compare with the gate and the $K=5$ fusion.
+\item[$\square$] Quote every accuracy with the trusted share, the precision and the median error of the trusted group, per protocol and position.
+\item[$\square$] Choose the operating point by application (safety-critical: precision $\ge0.95$; tracking: lower threshold), always on inner folds.
+\item[$\square$] Record the room centre $(1,1)$ and interior positions and repeat Figures~37--38 and Table~27 with bootstrap intervals over positions.
+\item[$\square$] Read the score as a confidence: recalibrate $P$ on the inner folds, add Wilson and bootstrap intervals, or map a conformal quantile or the radius $2.15\,\eta\,\sigma$ to a position ellipse.
+\item[$\square$] Compare the flags of several anchors (trusted when two agree) and add per-position bias calibration with a few packets at known spots.
+\end{itemize}
+\textbf{Chapter 10, Section 10.7: a range-error flag.}
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\item[$\square$] Reopen the signed range-error flag only with per-position bias calibration or many more tag positions, features that do not equal the label, and a comparison with the majority baseline.
+\end{itemize}
+\textbf{Chapter 10, Section 10.8: confidence-aware selection of packets.}
+\begin{itemize}\setlength\itemsep{0pt}\setlength\parskip{0pt}
+\item[$\square$] Repeat the gated scenario for $\tau_{\mathrm{req}}=5$--20~dm and $1-\alpha=0.8$--0.95.
+\item[$\square$] Test a threshold $t^\ast_c$ per $\sigma$-EC class and a radius gate with $\sigma_C$ instead of $\sigma$.
+\item[$\square$] Report the coverage at each tag position and a bootstrap over positions.
+\item[$\square$] Report with every position the triple (trusted or not, $\sigma$-EC class, claimed radius) so that the user chooses $\tau$.
+\item[$\square$] Compare variants of the gate: one combined score instead of three gates, a class-conditional (Mondrian) bound, a bound normalised by $\sigma_C$, a multi-anchor gate, and the reverse use (fix the yield, report the bound).
+\item[$\square$] Compare approaches without a hard gate: a conformal prediction region for every packet, selective prediction with a risk-controlling threshold, a predicted error quantile, a trust score for every $\tau$, a cost-based decision, and a filter that weights all estimates by $P$ and $\sigma_C$.
+\end{itemize}
+
+\subsection{Structure of the code as a repository}
+The scripts of the study live in one analysis folder and the sources of the tutorial in a second one. Figure~45 shows how they are organised as a public repository. Version V0 of the repository implements Chapter~10 and everything it needs; the estimators of Chapter~5 other than the RFF, Chapter~8 and the fusion of Chapter~9 are not included because their sources were lost. The layout follows the tutorial: a \texttt{main.py} that runs everything, a package of \emph{preprocessors}, shared \emph{helpers} (folds, metrics, caching) and \emph{visualization helpers}, and one group of \texttt{.py} files for each chapter. The rules are:
+\begin{enumerate}\setlength\itemsep{1pt}
+\item \textbf{One group per chapter.} A chapter module exposes \texttt{run(cfg)}, which computes and caches its results, and \texttt{figures(cfg)}, which only reads the cache and plots; the plotting code itself lives in \texttt{viz/}.
+\item \textbf{Chapters reuse earlier chapters, never later ones.} A chapter lists what it needs in \texttt{requires} (Table~32); \texttt{main.py} runs the required chapters first and skips those whose cache is up to date. A function that a later chapter would have to import from an earlier one in the wrong direction (for example the folds of Chapter~6 used by Chapter~5) moves to \texttt{common/}; a test checks that no chapter imports a higher-numbered one.
+\item \textbf{Raw data are never modified or committed}; the loader uses a restricted unpickler and writes only to \texttt{data/interim/}.
+\item \textbf{Every figure and table has an entry} in \texttt{manifest/figures.yaml} (number, chapter module, function, output file), so one command rebuilds the figures and tables of a chapter, for example \texttt{python main.py figures --chapters ch10\_trust}.
+\end{enumerate}
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.97\textwidth}\footnotesize\ttfamily\raggedright\baselineskip=10.1pt
+ble-aoa-trust/\\
+\textbar-- README.md\ \ CITATION.cff\ \ pyproject.toml\ \ environment.yml\ \ Makefile\\
+\textbar-- main.py\hfill\textrm{entry point: run chapters, figures, tables}\\
+\textbar-- configs/\hfill\textrm{default.yaml (geometry, protocols, seeds), gated\_15dm\_90.yaml}\\
+\textbar-- data/\hfill\textrm{raw/ (not tracked), interim/, processed/}\\
+\textbar-- aoa/\\
+\textbar\ \ \ \textbar-- preprocess/\hfill\textrm{the preprocessors (Chapters 1--3)}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- loader.py\hfill\textrm{restricted unpickler, packet selection}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- geometry.py\hfill\textrm{frames, position correction, true angles}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- cfo.py, phasors.py\hfill\textrm{CFO removal, unit-modulus phasors}\\
+\textbar\ \ \ \textbar-- common/\hfill\textrm{helpers used by several chapters}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- folds.py\hfill\textrm{random, time-block, LOPO, nested folds}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- metrics.py, cache.py\hfill\textrm{errors, coverage, precision; npz/csv cache}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- registry.py\hfill\textrm{chapter dependencies (the \texttt{requires} lists)}\\
+\textbar\ \ \ \textbar-- viz/\hfill\textrm{visualization helpers, no computation}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- style.py, cdf.py, coverage.py\hfill\textrm{style; error CDFs; reliability curves}\\
+\textbar\ \ \ \textbar\ \ \ \textbar-- maps.py, bars.py, flow.py\hfill\textrm{tag-position maps; bar panels; diagrams}\\
+\textbar\ \ \ \textbar-- chapters/\hfill\textrm{one group per chapter}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch02\_geometry/\hfill\textrm{true\_angles.py, fig\_frames.py}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch03\_phasors/\hfill\textrm{cfo\_check.py, fig\_cfo.py}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch04\_model/\hfill\textrm{steering.py, calibration.py, fig\_calibration.py}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch05\_estimators/\hfill\textrm{ols.py, music.py, pdda.py, rbf.py, rff.py, fig\_*.py}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch06\_protocols/\hfill\textrm{nested.py, evaluate.py, table\_angle.py, fig\_protocols.py}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch07\_uncertainty/\hfill\textrm{bayes\_rff.py, scales\_ab.py, coverage.py, fig\_*.py}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch08\_weighting/\hfill\textrm{weights.py, angle\_fusion.py, fig\_*.py}\\
+\textbar\ \ \ \ \ \ \ \textbar-- ch09\_position/\hfill\textrm{plane\_position.py, position\_fusion.py, fig\_*.py}\\
+\textbar\ \ \ \ \ \ \ `-- ch10\_trust/\hfill\textrm{radius, trust\_model, sigma\_ec, gates, run\_*.py, fig\_*.py}\\
+\textbar-- manifest/figures.yaml\hfill\textrm{figure or table number $\to$ module, function, file}\\
+\textbar-- results/\hfill\textrm{cache (npz, json), tables (csv), figures (png, pdf)}\\
+\textbar-- tests/\hfill\textrm{unit and regression tests; test\_imports.py (no backward import)}\\
+\textbar-- tutorial/\hfill\textrm{LaTeX sources of the chapters that exist as LaTeX}\\
+\textbar-- archive/\hfill\textrm{superseded scripts, kept for history, never imported}\\
+`-- docs/\hfill\textrm{LOST\_CODE.md, IMPROVEMENTS.md, PROJECT\_STATE.md}
+\end{minipage}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 45:} Proposed layout of the repository: \texttt{main.py}, preprocessors, shared helpers, visualization helpers and one module group per chapter.\end{minipage}
+\end{figure}
+
+\begin{center}\begin{minipage}{\textwidth}\centering\footnotesize\renewcommand{\arraystretch}{1.0}
+\begin{minipage}{\textwidth}{\textbf{Table 31:} Present scripts and their place in the chapter groups.}\end{minipage}\par\smallskip
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}@{\hspace{8pt}}>{\raggedright\arraybackslash}p{10.9cm}@{}}\toprule
+Place & Present scripts\\\midrule
+\texttt{preprocess/}, \texttt{common/} & \texttt{prep.py}, \texttt{prep11.py}, \texttt{room\_frame.py}, \texttt{filt.py}, \texttt{tr.py}, \texttt{acc.py}; folds from \texttt{lopo\_fix.py} and \texttt{folds.npz}\\
+\texttt{ch02}, \texttt{ch03}, \texttt{ch04} & \texttt{geom\_fig.py}, \texttt{geom\_fig2.py}; \texttt{cfo\_fig.py}, \texttt{phasor\_cfo\_fig.py}; \texttt{phase\_cal\_fig.py}, \texttt{calib\_diag.py}, \texttt{phase\_cal\_eval.py}\\
+\texttt{ch05\_estimators} & estimators of \texttt{aoa\_lib.py}; \texttt{bartlett\_fig.py}, \texttt{music\_fig.py}, \texttt{pdda\_fig.py}, \texttt{compare\_fig.py}, \texttt{learn\_fig.py}, \texttt{rbf\_viz.py}, \texttt{rbf\_clusters.py}\\
+\texttt{ch06\_protocols} & \texttt{lopo\_fix.py} (evaluation), \texttt{make\_tables.py} (error table)\\
+\texttt{ch07\_uncertainty} & \texttt{rff\_unc3.py}, \texttt{model11n.py}, \texttt{unc\_compare3.py}\\
+\texttt{ch08}, \texttt{ch09} & \texttt{angw.py}, \texttt{angw\_base.py}; \texttt{posfuse6.py}, \texttt{pos\_unified.py}, \texttt{pos\_cdf.py}\\
+\texttt{ch10\_trust} & \texttt{flags\_opt.py}, \texttt{flags\_nested.py}, \texttt{sigma\_ec\_chi2.py}, \texttt{gated.py}; figures: \texttt{fig\_opt2.py}, \texttt{fig\_AB\_cv2.py}, \texttt{plots\_map4.py}, \texttt{plots\_pairs.py}, \texttt{plot\_sigma\_ec.py}, \texttt{plot\_gated*.py}, \texttt{plots\_pairs\_gated.py}\\
+\texttt{archive/} & \texttt{sigma\_ec.py}, \texttt{flags\_v2*.py}, \texttt{flags\_los*.py}, \texttt{fig\_los*.py}, \texttt{rff\_unc*.py} before version 3\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\begin{center}\begin{minipage}{\textwidth}\centering\footnotesize\renewcommand{\arraystretch}{1.0}
+\begin{minipage}{\textwidth}{\textbf{Table 32:} Which chapter group uses which: \texttt{requires} of each module and the later chapters that reuse it. Imports only go from lower to higher chapter numbers.}\end{minipage}\par\smallskip
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}@{\hspace{6pt}}>{\raggedright\arraybackslash}p{3.6cm}@{\hspace{6pt}}>{\raggedright\arraybackslash}p{7.3cm}@{}}\toprule
+Chapter group & requires & reused by (what)\\\midrule
+\texttt{ch02\_geometry} & \texttt{preprocess} & ch05--ch10 (true angles, position correction)\\
+\texttt{ch03\_phasors} & ch02 & ch04, ch05, ch07 (phasors)\\
+\texttt{ch04\_model} & ch03 & ch05, ch07 (steering vector, offsets inside a fold)\\
+\texttt{ch05\_estimators} & ch03, ch04 & ch06, ch08, ch09 (angle estimates); ch07, ch10 (RFF)\\
+\texttt{ch06\_protocols} & ch05 & ch07--ch10 (folds, nested folds, metrics, constant-direction reference)\\
+\texttt{ch07\_uncertainty} & ch05, ch06 & ch08, ch09, ch10 (RFF variance, methods A and B, $\sigma$)\\
+\texttt{ch08\_weighting} & ch05, ch07 & ch09 (weights, angle fusion)\\
+\texttt{ch09\_position} & ch07, ch08 & ch10 (Jacobian, radius $r$, position)\\
+\texttt{ch10\_trust} & ch06, ch07, ch09 & none (the end of the chain)\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\begingroup\small\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\begin{thebibliography}{39}
+\bibitem{bishop2006} C. M. Bishop, \emph{Pattern Recognition and Machine Learning}, Springer, 2006, \S3.3 and \S3.5.
+\bibitem{murphy2012} K. P. Murphy, \emph{Machine Learning: A Probabilistic Perspective}, MIT Press, 2012, \S7.6.
+\bibitem{rasmussen2006} C. E. Rasmussen and C. K. I. Williams, \emph{Gaussian Processes for Machine Learning}, MIT Press, 2006, \S2.1--2.2.
+\bibitem{rahimi2007} A. Rahimi and B. Recht, ``Random features for large-scale kernel machines,'' in \emph{Advances in Neural Information Processing Systems (NIPS)}, vol.~20, 2007.
+\bibitem{casella2002} G. Casella and R. L. Berger, \emph{Statistical Inference}, 2nd ed., Duxbury, 2002, \S5.5.4.
+\bibitem{vandervaart1998} A. W. van der Vaart, \emph{Asymptotic Statistics}, Cambridge University Press, 1998, Ch.~3.
+\bibitem{gum2008} JCGM 100:2008, \emph{Evaluation of measurement data --- Guide to the expression of uncertainty in measurement (GUM)}, BIPM, 2008.
+\bibitem{vantrees2002} H. L. Van Trees, \emph{Optimum Array Processing (Detection, Estimation, and Modulation Theory, Part IV)}, Wiley, 2002, Ch.~2.
+\bibitem{krim1996} H. Krim and M. Viberg, ``Two decades of array signal processing research: the parametric approach,'' \emph{IEEE Signal Processing Magazine}, vol.~13, no.~4, pp.~67--94, 1996.
+\bibitem{schmidt1986} R. O. Schmidt, ``Multiple emitter location and signal parameter estimation,'' \emph{IEEE Trans. Antennas and Propagation}, vol.~34, no.~3, pp.~276--280, 1986.
+\bibitem{bt2019} Bluetooth SIG, \emph{Bluetooth Core Specification v5.1}, 2019, Vol.~6 Part~B (Constant Tone Extension) and the Bluetooth Direction Finding feature overview.
+\bibitem{woolley2020} M. Woolley, ``Bluetooth Core Specification v5.1 Feature Overview,'' Bluetooth SIG, 2019.
+\bibitem{mardia2000} K. V. Mardia and P. E. Jupp, \emph{Directional Statistics}, Wiley, 2000, Ch.~3 (circular mean).
+\bibitem{bjorck1996} {\AA}. Bj{\"o}rck, \emph{Numerical Methods for Least Squares Problems}, SIAM, 1996, Ch.~1 (normal equations).
+\bibitem{marcos1995} S. Marcos, A. Marsal and M. Benidir, ``The propagator method for source bearing estimation,'' \emph{Signal Processing}, vol.~42, no.~2, pp.~121--138, 1995.
+\bibitem{balanis2016} C. A. Balanis, \emph{Antenna Theory: Analysis and Design}, 4th ed., Wiley, 2016, \S2.2.4 (field regions, $r>2D^2/\lambda$).
+\bibitem{stutzman2012} W. L. Stutzman and G. A. Thiele, \emph{Antenna Theory and Design}, 3rd ed., Wiley, 2012, Ch.~2 (far-field criterion).
+\bibitem{antb10} u-blox, \emph{ANT-B10 Direction Finding antenna board, System integration manual}, document UBX-22025788, revision R06, 31 January 2024, Figure~5, p.~11 (board dimensions).
+\bibitem{rudin1962} W. Rudin, \emph{Fourier Analysis on Groups}. New York: Interscience, 1962.
+\bibitem{hoerl1970} A. E. Hoerl and R. W. Kennard, ``Ridge regression: biased estimation for nonorthogonal problems,'' \emph{Technometrics}, vol.~12, no.~1, pp.~55--67, 1970.
+\bibitem{broomhead1988} D. S. Broomhead and D. Lowe, ``Multivariable functional interpolation and adaptive networks,'' \emph{Complex Systems}, vol.~2, pp.~321--355, 1988.
+\bibitem{moody1989} J. Moody and C. J. Darken, ``Fast learning in networks of locally-tuned processing units,'' \emph{Neural Computation}, vol.~1, no.~2, pp.~281--294, 1989.
+\bibitem{lloyd1982} S. P. Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE Trans. Information Theory}, vol.~28, no.~2, pp.~129--137, 1982.
+\bibitem{hastie2009} T. Hastie, R. Tibshirani and J. Friedman, \emph{The Elements of Statistical Learning}, 2nd ed., Springer, 2009, Ch.~7 (model assessment and selection).
+\bibitem{kaufman2012} S. Kaufman, S. Rosset, C. Perlich and O. Stitelman, ``Leakage in data mining: formulation, detection, and avoidance,'' \emph{ACM Trans. Knowledge Discovery from Data}, vol.~6, no.~4, art.~15, 2012.
+\bibitem{roberts2017} D. R. Roberts \emph{et al.}, ``Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,'' \emph{Ecography}, vol.~40, no.~8, pp.~913--929, 2017.
+\bibitem{ploton2020} P. Ploton \emph{et al.}, ``Spatial validation reveals poor predictive performance of large-scale ecological mapping models,'' \emph{Nature Communications}, vol.~11, art.~4540, 2020.
+\bibitem{geirhos2020} R. Geirhos \emph{et al.}, ``Shortcut learning in deep neural networks,'' \emph{Nature Machine Intelligence}, vol.~2, pp.~665--673, 2020.
+\bibitem{bahl2000} P. Bahl and V. N. Padmanabhan, ``RADAR: an in-building RF-based user location and tracking system,'' in \emph{Proc. IEEE INFOCOM}, 2000, pp.~775--784.
+\bibitem{he2016} S. He and S.-H. G. Chan, ``Wi-Fi fingerprint-based indoor positioning: recent advances and comparisons,'' \emph{IEEE Commun. Surveys \& Tutorials}, vol.~18, no.~1, pp.~466--490, 2016.
+\bibitem{gretton2012} A. Gretton, B. Sriperumbudur, D. Sejdinovic, H. Strathmann, S. Balakrishnan, M. Pontil and K. Fukumizu, ``Optimal kernel choice for large-scale two-sample tests,'' in \emph{NIPS}, vol.~25, 2012.
+\bibitem{ayer55} M. Ayer, H. D. Brunk, G. M. Ewing, W. T. Reid, and E. Silverman, ``An empirical distribution function for sampling with incomplete information,'' \emph{Ann. Math. Statist.}, vol.~26, no.~4, pp.~641--647, 1955.
+\bibitem{barlow72} R. E. Barlow, D. J. Bartholomew, J. M. Bremner, and H. D. Brunk, \emph{Statistical Inference under Order Restrictions}. New York, NY, USA: Wiley, 1972.
+\bibitem{zadrozny02} B. Zadrozny and C. Elkan, ``Transforming classifier scores into accurate multiclass probability estimates,'' in \emph{Proc. 8th ACM SIGKDD Int. Conf. Knowl. Discovery Data Mining}, 2002, pp.~694--699.
+\bibitem{niculescu05} A. Niculescu-Mizil and R. Caruana, ``Predicting good probabilities with supervised learning,'' in \emph{Proc. 22nd Int. Conf. Mach. Learn. (ICML)}, 2005, pp.~625--632.
+\bibitem{pedregosa11} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in {P}ython,'' \emph{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+\bibitem{vovk05} V. Vovk, A. Gammerman, and G. Shafer, \emph{Algorithmic Learning in a Random World}. New York, NY, USA: Springer, 2005.
+\bibitem{lei18} J. Lei, M. G'Sell, A. Rinaldo, R. J. Tibshirani, and L. Wasserman, ``Distribution-free predictive inference for regression,'' \emph{J. Amer. Statist. Assoc.}, vol.~113, no.~523, pp.~1094--1111, 2018.
+\bibitem{angelopoulos21} A. N. Angelopoulos and S. Bates, ``A gentle introduction to conformal prediction and distribution-free uncertainty quantification,'' arXiv:2107.07511, 2021.
+\end{thebibliography}\endgroup

@@ -1,0 +1,37 @@
+# Default configuration of the BLE AoA trust pipeline (dataset dfs_ipin2027, anchor board ANT-B10).
+paths:
+  raw: data/raw/dfs_ipin2027.pkl        # not tracked; joblib/pickle with keys room_3000 and room_7000
+  interim: data/interim
+  processed: data/processed             # folds.npz is shipped here
+  results: results
+geometry:
+  room_side_m: 1.763
+  anchor_height_m: 2.6
+  grid_offset_m: {0: 0.0, 1: -0.161, 2: -0.237}   # grid coordinate 1 is ASSUMED (not measured)
+  anchor_grid: {2: [2, 0], 3: [0, 0], 4: [0, 2], 6: [2, 2]}   # last digit of the anchor address -> grid cell
+  antenna_spacing_m: 0.037715
+  centre_m: [0.8815, 0.8815]
+protocols: [rand5, time5, lopo]
+rff:
+  features: 1500
+  ridge: 1.0e-2
+  seed: 0
+  bandwidth_multiplier: 1.0
+  bandwidth_subsample: 1500
+  bandwidth_seed: 1
+scales:
+  method_b_ridge: 10.0
+trust:
+  logistic_C: 0.05
+  label_quantile: 0.79
+  precision_target: 0.90
+  min_selected: 30
+  grid: [0.05, 0.995, 190]
+  subsets: [los, nlos, mixed]
+  assignment: S2          # S1, S2, S3: which anchors count per tag position (S2 in the tutorial)
+sigma_ec:
+  level: 0.90
+  bins: 10
+gates:
+  tau_req_m: 1.5
+  alpha: 0.10

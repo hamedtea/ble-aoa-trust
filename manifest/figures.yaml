@@ -1,0 +1,30 @@
+# Figure / table number in the tutorial (PDF of 94 pages, Chapter 7 of the earlier layout removed) -> producing module, function and output file.
+# status: implemented = reproduced by this repository; lost = source not recovered (docs/LOST_CODE.md); todo = not yet scripted.
+figures:
+  1:      {status: lost, note: "Figure 1(a) is cropped from the original PDF; 1(b) is TikZ in tutorial/ (ch1)"}
+  "2-27": {status: lost, chapters: "ch02-ch07 frozen v0, see docs/LOST_CODE.md"}
+  "28-32": {status: lost, chapters: "ch08, ch09"}
+  33: {status: implemented, module: aoa.chapters.ch10_trust.fig_trust, function: make, file: results/figures/fig_trust_los.png}
+  34: {status: implemented, module: aoa.chapters.ch10_trust.fig_trust, function: make, file: results/figures/fig_trust_nlos.png}
+  35: {status: implemented, module: aoa.chapters.ch10_trust.fig_trust, function: make, file: results/figures/fig_trust_mixed.png}
+  36: {status: implemented, module: aoa.chapters.ch07_uncertainty.fig_calibration_ab, function: make, file: results/figures/fig_calibration_ab.png}
+  37: {status: implemented, module: aoa.chapters.ch10_trust.fig_map, function: make, file: results/figures/fig_map.png}
+  38: {status: implemented, module: aoa.chapters.ch10_trust.fig_pairs, function: make, file: results/figures/fig_pairs.pdf}
+  39: {status: implemented, module: aoa.chapters.ch10_trust.fig_sigma_ec, function: make, file: results/figures/fig_sigma_ec.png}
+  40: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated_flow, function: make, file: results/figures/fig_gated_flow.png}
+  41: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated, function: make, file: results/figures/fig_gated_main.png}
+  42: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated, function: make, file: results/figures/fig_gated_combinations.png}
+  43: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated, function: make, file: results/figures/fig_gated_cdf.png}
+  44: {status: implemented, module: aoa.chapters.ch10_trust.fig_pairs, function: make, file: results/figures/fig_pairs_gated.pdf}
+  45: {status: lost, note: "repository tree, drawn in LaTeX (tutorial/chapters/ch11.tex)"}
+tables:
+  "1-22": {status: lost, chapters: "ch02-ch09"}
+  23: {status: implemented, note: "symbols of chapter 10; text only"}
+  24: {status: implemented, module: aoa.chapters.ch10_trust.context, function: ASSIGN}
+  25: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table25, file: results/tables/table25_thresholds.csv}
+  26: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table26, file: results/tables/table26_trust.csv}
+  27: {status: todo, note: "per-position trust flags; add to ch10_trust/tables.py"}
+  28: {status: todo, note: "precision / recall inside the sigma-EC classes; add to ch10_trust/tables.py"}
+  29: {status: implemented, note: "text only (ways to fix tau)"}
+  30: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table30, file: results/tables/table30_gated.csv}
+  "31-32": {status: implemented, note: "repository layout and chapter dependencies; mirrored by aoa/common/registry.py"}

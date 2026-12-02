@@ -1,0 +1,56 @@
+\section*{How to read this tutorial}
+\textbf{One-page summary.} A BLE tag sends a packet with a constant tone. An anchor with eight antennas samples that tone through each antenna in turn, so the \emph{phase differences} between antennas reveal the direction of the wave (azimuth and elevation); because the tag is on a floor of known height, one anchor's two angles give one floor position. Physics-based estimators (OLS, MUSIC, PDDA) fit a plane wave: good in line of sight (LOS), poor when the path is blocked (NLOS). Learning-based estimators (RBF, RFF) learn the distorted phase patterns, but on NLOS they do not beat a constant guess of the mean direction ($20.2^\circ$), and they can recognise \emph{where} a packet was recorded instead of \emph{how} the wave arrived. The study therefore validates leave-one-position-out (LOPO) with nested folds, calibrates the RFF uncertainty, attaches a trust flag and a $\sigma$-EC class to each position, and lets the user fix a requirement (here 15~dm at 90\%) and receive only the positions that pass three gates, with a conformal error bound.
+
+\begin{todobox}[The numbers to remember (leave-one-position-out)]
+\centering\small\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}lcccccc@{}}\toprule
+2D angle error, median & u-blox & OLS & MUSIC & PDDA & RBF & RFF\\\midrule
+LOS & \textbf{7.1}$^\circ$ & 11.2$^\circ$ & 10.5$^\circ$ & 10.6$^\circ$ & 15.2$^\circ$ & 16.8$^\circ$\\
+NLOS & 26.8$^\circ$ & 30.9$^\circ$ & 31.6$^\circ$ & 31.8$^\circ$ & \textbf{21.9}$^\circ$ & 23.0$^\circ$\\\bottomrule
+\end{tabular}\par\smallskip
+\raggedright\small (u-blox is the \texttt{est\_raw} single-packet angle.) The 90th percentile on NLOS is 84--90$^\circ$ for the physics estimators and 40--43$^\circ$ for RBF and RFF. Position, mixed set, $K=1$: median 7.8~dm, 95th percentile 21.6~dm; for the 48\% marked \emph{trusted} 5.9 and 11.8~dm, precision 0.99 (Table~26). Gated (15~dm, 90\%): yield 22\% LOS, 3\% NLOS, 11\% mixed; 95th percentile of the valid positions 7.6~dm (Table~30).
+\end{todobox}
+
+\textbf{Reading paths.} Chapters 1--4: measurement and model. Chapters 5--6: estimators and how to judge them. Chapters 7--10: the RFF uncertainty, weights (8), position (9), flags and the gated selection (10). Chapter 11: limitations, checklist, open tasks and the code repository.
+
+\section{The measurement and the data}
+This chapter describes what the anchor measures, the data set and the processing chain of the study, as planned (Figure~1a) and after the development (Figure~1b).
+
+\subsection{What is measured}
+Bluetooth Low Energy (BLE) direction finding adds a constant tone extension (CTE) to a packet: a few microseconds of an unmodulated tone. The receiving anchor, an ANT-B10 board with eight patch antennas, switches between its antennas while it samples the tone, and records complex I/Q samples. Each packet has 82 samples, read with vertical (V) and horizontal (H) polarization; the antenna-by-antenna phase differences carry the direction.
+
+\begin{idea}[Why phase differences give a direction]
+A wave from a far-away tag is almost a plane wave. It reaches antennas at different positions with slightly different delays, i.e.\ different phases. Two antennas a distance $d$ apart see a phase difference $\kappa\,d\sin\theta$ for a wave from angle $\theta$ ($\kappa=2\pi/\lambda$ is the wavenumber). Measure the phase difference and you can solve for $\theta$. With a two-dimensional array you obtain two angles: azimuth and elevation.
+\end{idea}
+
+\subsection{The data set and the selection}
+Only the two room tables of the file are used, concatenated (fields: Section~1.4).
+\begin{itemize}\setlength\itemsep{1pt}
+\item Packets with $x=3$ or $y=3$ were recorded incorrectly and removed. Packets without a $y$ value have no position and are excluded from every position-based computation.
+\item The result is $N=7\,087$ packets (3\,677 LOS, 3\,410 NLOS) at \textbf{eight tag positions} on the boundary of the area of interest (nominal $2\times2$ grid, physically $1.763\times1.763$~m): $(0,0),(0,1),(0,2),(1,0),(1,2),(2,0),(2,1),(2,2)$. There is no data at the centre $(1,1)$. Chapters 9--10 use 5\,639 single-packet estimates (2\,961 LOS, 2\,678 NLOS).
+\item The nominal grid is replaced by corrected coordinates (Section~1.4) with offset $\delta=(0,-0.161,-0.237)$~m for the nominal values $0,1,2$ in $x$ and $y$, a square of $1.763\times1.763$~m, verified physically and used throughout.
+\end{itemize}
+\begin{pitbox}[Pitfall]
+Only \emph{eight positions} exist. Every packet of one position and anchor has the same true angle, so the data contain only 11 to 12 distinct (position, anchor) angles. This explains most of the care in Chapters 6 and 10: a model can memorise these angles, and the independent units of a test are the positions, not the packets.
+\end{pitbox}
+\begin{checkbox}[Check yourself]
+(1) Why can the elevation be exactly $0^\circ$ although the tag is 2.6~m below the anchor? (Answer in Chapter 2.) (2) Why is a random split of packets an unfair test here?
+\end{checkbox}
+
+\subsection{Overview of the work}
+The work started from the plan of the presentation (Figure~1a) and grew into the chain of Figure~1b: phasors after a per-packet CFO correction (Chapter 3); the plane-wave model and an optional calibration (4); five estimators under three validation protocols (5--6); the Bayesian RFF variance recalibrated by methods A and B (7), used to weight packets (8) and to give a position and radius from one anchor (9); and a trust flag, the $\sigma$-EC class and three gates that turn each estimate into a valid position with a conformal error bound, or into ``no position'' (10).
+
+\subsection{Data and selection}
+\textbf{Contents.} The file \texttt{dfs\_ipin2027.joblib} contains four tables (\texttt{room\_3000}, \texttt{room\_7000}, \texttt{office\_3000}, \texttt{office\_7000}); the room tables hold 3\,000 and 7\,000 distinct packets (10\,000 in total before the selection above). Each packet has 82 complex I/Q samples (\texttt{iq\_samples}), the BLE data channel index \texttt{ch}, the anchor identifier \texttt{a\_id}, a LOS/NLOS label (\texttt{setup\_type}, set by a physical blocker), the tag position \texttt{xy} and two u-blox estimates: \texttt{est\_raw} (float, per packet) and \texttt{est} (integer, filtered by the u-blox pipeline).
+
+\textbf{Position correction.} The corrected tag coordinates (offsets $\delta_x,\delta_y$ above) are used for every task, including the comparison with u-blox:
+\begin{equation}
+x_{\mathrm{tr}}=x+\delta_x(x),\qquad y_{\mathrm{tr}}=y+\delta_y(y),\qquad z_{\mathrm{tr}}=0.
+\end{equation}
+The same shift applies to the anchors (an anchor at the nominal coordinate $c$ is at $c+\delta(c)$): .102 at $(1.763,0)$, .103 at $(0,0)$, .104 at $(0,1.763)$ and .106 at $(1.763,1.763)$~m, and a tag directly below an anchor reads $(0^\circ,0^\circ)$. Because $\delta$ depends on the grid coordinate, the grid is rescaled to a spacing of about 0.84~m and the reference angles change (anchor .102 and tag $(0,0)$: $34.1^\circ$ instead of $37.6^\circ$). The u-blox \texttt{est\_raw} LOS median error ($7.1^\circ$ against $7.7^\circ$ on the nominal grid) and an offset scan (MUSIC: $11.5^\circ\to10.5^\circ$) support the direction of the correction, not its size, which comes from the physical measurement (Section~2.3).
+
+\begin{figure}[!t]\centering
+\makebox[0pt][r]{\raisebox{70pt}{\small\textbf{(a)}\,}}\includegraphics[width=0.82\textwidth]{fig1a.pdf}\par\vspace{2pt}
+\makebox[0pt][r]{\raisebox{196pt}{\small\textbf{(b)}\,}}\includegraphics[width=0.9\textwidth]{fig1b.pdf}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 1:} Processing chain of the analysis. (a) The plan at the start. (b) The chain after the development, with the chapters; the arrows run from the raw packets to the reported position.\end{minipage}
+\end{figure}

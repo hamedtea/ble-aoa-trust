@@ -1,0 +1,414 @@
+\section{Trustworthy positions: the trust flag under three sampling protocols}
+\textbf{Goal.} Chapters~8 and~9 used the uncertainty as a \emph{weight}. This chapter leaves the position estimate unchanged and attaches a \emph{trust flag} to it: is this estimate probably as good as the typical one? The flag is built so that no packet of the data it is tested on has influenced it, and it is tested under three sampling protocols (random 5-fold, time-block 5-fold and leave-one-position-out), for LOS, NLOS and mixed packets, with the angle uncertainty of method A or B. Section~10.1 fixes the setting and the protocols, 10.2 turns the angle uncertainty into a position radius (Eq.~(66)), 10.3 builds the flag and chooses its threshold (Eqs.~(67)--(69)), 10.4 gives the results (Figures~33--35), 10.5 checks the coverage of methods A and B under the same protocols (Figure~36), 10.6 shows trust and accuracy at each tag position (Figures~37--38, Table~27), 10.7 covers the $\sigma$-EC diagnostic and the limits of the flag (Eqs.~(70)--(73)), and 10.8 combines the flags and runs the gated scenario (Tables~29--30, Figures~40--44).
+
+\begingroup\footnotesize\renewcommand{\arraystretch}{1.05}\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.4cm}@{\hspace{8pt}}>{\raggedright\arraybackslash}p{9.8cm}@{}}
+\multicolumn{2}{@{}l@{}}{\textbf{Table 23:} Symbols and notation of Chapter 10.}\\\toprule
+Symbol & Meaning\\\midrule\endfirsthead
+\multicolumn{2}{@{}l@{}}{\textbf{Table 23} (continued)}\\\toprule
+Symbol & Meaning\\\midrule\endhead
+\bottomrule\endfoot
+\multicolumn{2}{@{}l@{}}{\textit{Data and protocols}}\\
+$K=1$ & packets per estimate; the anchor set has 5\,639 estimates (LOS 2\,961, NLOS 2\,678)\\
+LOS, NLOS, mixed & the line-of-sight, the blocked and the pooled set of estimates\\
+random, time-block, LOPO & the three sampling protocols (5-fold, 5-fold in time, leave one position out); every fitted part is rebuilt in each outer fold from its inner folds\\
+$\mathbf p$, $\hat{\mathbf p}$, $\mathbf a$ & true and estimated floor position $(x,y)$ and the anchor position (m); position error $\|\hat{\mathbf p}-\mathbf p\|$ (dm in the tables)\\
+$\mathbf e=(\Delta\mathrm{az},\Delta\mathrm{el})$ & angle error of a packet; $\|\mathbf e\|$ its 2D norm (degrees)\\
+\midrule
+\multicolumn{2}{@{}l@{}}{\textit{Angle uncertainty and position radius (Section 10.2)}}\\
+$\sigma$, $\sigma_A$, $\sigma_B$ & calibrated angle standard deviation of a packet (degrees) of method A or B (Section~7.4); $\sigma$ without index is the one in use; ``$\sigma$-EC'' is the check of whether it is honest (Section~10.7)\\
+$\sigma_{\mathrm{az}},\sigma_{\mathrm{el}}$ & its azimuth and elevation components\\
+$\eta$, $\eta_A$, $\boldsymbol\Sigma_B$ & scale of method A (variance multiplied by $\eta^2$) and the Bayesian posterior covariance of the angle, $\boldsymbol\Sigma=\eta^2\boldsymbol\Sigma_B$\\
+$\boldsymbol J$, $\boldsymbol\Sigma_p$ & Jacobian of the floor point with respect to (az, el), with $\partial x/\partial\mathrm{el}=0$, and the position covariance $\boldsymbol J\boldsymbol\Sigma\boldsymbol J^\top$ (Eqs.~(63)--(65))\\
+$r$, $r_A$, $r_B$ & position radius $r=\sqrt{\operatorname{tr}\boldsymbol\Sigma_p}$ (Eq.~(66)); for method A and B\\
+\midrule
+\multicolumn{2}{@{}l@{}}{\textit{Trust flag (Section 10.3)}}\\
+$\tau_q$ & ``good'' limit: 79\% quantile of the training error of the fold (dm)\\
+$y$ & label of the trust model, $+1$ if the error is at most $\tau_q$, else $-1$\\
+$\mathbf u$, $\mathbf w$, $b$, $C$ & features (no ground truth; $r$ among them), logistic weights and bias, regularisation ($C=0.05$) (Eqs.~(67)--(68))\\
+$P$ & trust score, the logistic-regression probability that the error is at most $\tau_q$ (Eq.~(67))\\
+$t^\star$ & lowest threshold at which the inner out-of-fold precision is at least 0.90 (Eq.~(69)); trusted when $P\ge t^\star$; $t^\star_c$ the same per $\sigma$-EC class\\
+precision, recall & share of good estimates among the trusted ones; share of all good estimates that are trusted\\
+AUROC & probability that a good estimate scores above a bad one (0.5 chance, 1 perfect)\\
+\midrule
+\multicolumn{2}{@{}l@{}}{\textit{Coverage and $\sigma$-EC (Sections 10.5 and 10.7)}}\\
+$m^2$, $q_p$, $c$ & squared Mahalanobis distance $\mathbf e^\top\boldsymbol\Sigma^{-1}\mathbf e\sim\chi^2_2$; its quantile of level $p$, $q_p=-2\ln(1-p)$; the 90\% radius $c=\sqrt{q_{0.9}}=2.15$ in standard deviations\\
+$F$, $\nu$ & a different reference distribution (for example Student-$t$ with $\nu$ degrees of freedom) in the box of Section 10.5\\
+$\sigma_r$ & radial angle standard deviation, $\sqrt{(\sigma_{\mathrm{az}}^2+\sigma_{\mathrm{el}}^2)/2}$\\
+$\sigma_{r,k}$, $q_k$ & median $\sigma_r$ and 90th percentile of $\|\mathbf e\|$ in $\sigma_r$-bin $k$ ($k=1,\dots,10$)\\
+$\kappa$ & isotonic (non-decreasing) map from $\sigma_r$ to the observed 90\% radius, fitted on the pairs $(\sigma_{r,k},q_k)$ (Eq.~(70)); not the wavenumber of Chapter~5\\
+$\sigma_C$ & corrected $\sigma=\kappa(\sigma_r)/2.15$ (Eq.~(70)); enters the flag only through $\zeta$\\
+$\zeta$ & ratio $\sigma_C/\sigma_r$ = observed over claimed 90\% radius (Eq.~(71))\\
+$\tau_\zeta$ & threshold on $\zeta$, $\sqrt{q_{0.95}/q_{0.90}}=1.14$: overconfident for $\zeta>\tau_\zeta$, underconfident for $\zeta<1/\tau_\zeta$, calibrated otherwise (Eq.~(72))\\
+$s_r$ & signed range error of the dropped range flag, $\|\hat{\mathbf p}-\mathbf a\|-\|\mathbf p-\mathbf a\|$ (Eq.~(73))\\
+\midrule
+\multicolumn{2}{@{}l@{}}{\textit{Combination of flags and gated scenario (Section 10.8)}}\\
+$g$, $\tau$ & the ``good'' label $[\,\|\hat{\mathbf p}-\mathbf p\|\le\tau\,]$ and the acceptable error, not known at test time (Table~29)\\
+$\tau_{\mathrm{req}}$, $1-\alpha$ & required error (here 15~dm) and confidence level (here 0.90) of the gated scenario\\
+$n$, $e_i$, $e_{(k)}$ & number of calibration packets (at least 30), their errors and the $k$-th smallest; $e_{n+1}$ the error of a new packet\\
+$k$, $\hat q$ & rank $k=\lceil(n+1)(1-\alpha)\rceil$ and the conformal bound, the $k/n$ quantile of the gated inner out-of-fold errors\\
+$b$, $\sigma_{\mathrm{pos}}$ & claimed 90\% radius of a packet, $b=2.15\,\sigma_{\mathrm{pos}}$ (Gate~1), with $\sigma_{\mathrm{pos}}=r_A/\sqrt2$ the per-axis position $\sigma$\\
+Gates 1, 2, 3 & $b\le\tau_{\mathrm{req}}$; trusted ($P\ge t^\star$); not overconfident ($\zeta\le\tau_\zeta$)\\
+yield & share of estimates that pass all three gates (valid)\\
+\end{longtable}\endgroup
+
+\subsection{Goal, setting and sampling protocols}
+\textbf{Setting.} No anchor covers all tag positions, so each tag position uses the anchor that sees it (Table~24), and every estimate is the plane-constrained fix of Eq.~(62) from a single packet ($K=1$): 5\,639 estimates, 2\,961 LOS and 2\,678 NLOS. Tag $(1.763,1.763)$~m is seen by two anchors, .104 and .106, and both are used.
+
+\begin{center}\begin{minipage}{\textwidth}\centering\small
+\begin{minipage}{\textwidth}{\small\textbf{Table 24:} Anchor used for each tag position (corrected coordinates in metres).}\end{minipage}\par\smallskip
+\begin{tabular}{ll}\toprule
+Tag positions $(x,y)$ in m & Anchor\\\midrule
+$(0,0),(0,0.839),(0,1.763)$ & .103\\
+$(0.839,0),(1.763,0)$ & .102\\
+$(0.839,1.763)$ (LOS only, no NLOS) & .104\\
+$(1.763,0.839)$ & .106\\
+$(1.763,1.763)$ & .104 and .106\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\textbf{Three protocols.} Each protocol says what ``unseen'' means for a test estimate.
+\textit{Random 5-fold}: packets are shuffled into five folds, so the test packets come from the same positions and times as the training packets.
+\textit{Time-block 5-fold}, as in Figure~24: the packets of each (position, anchor) pair are ordered by time and cut into five contiguous blocks, and one block is held out in all pairs at once; the positions are known, the time is new.
+\textit{Leave-one-position-out (LOPO)}: all packets of one tag position are held out (for $(1.763,1.763)$~m both anchors together), giving eight folds; the position itself is new.
+
+\textbf{No leakage.} For every outer fold, everything is rebuilt without it: the RFF, the scales of methods A and B, and the trust model. The trust model is trained on the \emph{inner} out-of-fold predictions of the remaining folds, that is, on estimates that came from models that had not seen the packet either, and it is applied to the outer fold. The RFF itself is trained on LOS and NLOS packets together; the trust model for LOS or NLOS is trained and tested on that subset, and the mixed model on all packets.
+
+\subsection{From angle uncertainty to a position radius}
+\textbf{Propagation.} The calibrated $\sigma_{\mathrm{az}},\sigma_{\mathrm{el}}$ of method A or B (Section~7.4) are converted to a position covariance by the first-order propagation of Eqs.~(63)--(64); its trace is the squared radius
+\begin{equation}
+r^2=\operatorname{tr}\boldsymbol\Sigma_p=\Big(\frac{\partial x}{\partial\mathrm{az}}\Big)^{2}\sigma_{\mathrm{az}}^2+\Big(\frac{\partial y}{\partial\mathrm{az}}\Big)^{2}\sigma_{\mathrm{az}}^2+\Big(\frac{\partial y}{\partial\mathrm{el}}\Big)^{2}\sigma_{\mathrm{el}}^2,
+\end{equation}
+giving $r_A$ and $r_B$ ($\partial x/\partial\mathrm{el}=0$, Eq.~(63)). The geometry is exact, but the calibrated $\sigma$ is large (20--30$^\circ$), so the linearisation is rough, the two angle errors are assumed independent and the true error is not Gaussian. Hence $r$ is a \emph{feature} of the trust model, not a calibrated confidence interval; the model learns from data how $r$ relates to the real error.
+
+\subsection{The trust flag and its threshold}
+\textbf{Label.} An estimate is \emph{good} if its position error is at most $\tau_q$, the 79\% quantile of the error of the training estimates of the fold: $y=+1$, else $y=-1$. A fixed limit does not work across protocols: with 1.2~m, 99\% (random), 94\% (time-block) and 71\% (LOPO) of the mixed estimates are good, so under random folds almost nothing is left to flag. The quantile keeps the share of good estimates near 80\% in every protocol; $\tau_q$ is 5.0--5.2~dm (random), 7.8--8.5~dm (time-block) and 12.5--16.7~dm (LOPO) for the mixed set, and the limit grows because the error grows with the novelty of the test data.
+
+\textbf{Features and model.} Ten features, computed without ground truth: $\log r_A$ (model A) or $\log r_B$ (model B), $\log$ epistemic variance, $|\widehat{\mathrm{az}}|$, $|\widehat{\mathrm{el}}|$, RSSI, two plane-wave fit features (log eigenvalue ratio and log minimum cost), the distance of the estimate from the room centre, an indicator for the estimate being outside the room, and its distance from the anchor foot. Models A and B are trained separately, each with its own radius. A standardised logistic regression gives the trust score
+\begin{equation}
+P=\frac{1}{1+e^{-(\mathbf w^\top\mathbf u+b)}},
+\end{equation}
+\begin{equation}
+\min_{\mathbf w,b}\ \tfrac12\|\mathbf w\|^2+C\sum_i\log\!\big(1+e^{-y_i(\mathbf w^\top\mathbf u_i+b)}\big),\qquad C=0.05.
+\end{equation}
+
+\textbf{Threshold.} $P$ is a ranking score, so the flag needs a threshold, and it is chosen inside each outer fold without using it. The inner estimates are scored by the trust model trained on the other inner folds (the same protocol grouping), and $t^\star$ is the lowest threshold at which the trusted group reaches the target precision of 0.90 with at least 30 estimates, which gives the highest recall under that target:
+\begin{equation}
+\text{trust flag}=\begin{cases}\text{trusted}&P\ge t^\star,\\ \text{not trusted}&P<t^\star,\end{cases}\qquad t^\star=\min\{t:\ \mathrm{prec}_{\mathrm{inner}}(t)\ge0.90\}.
+\end{equation}
+The final model is then fitted on all inner estimates and applied to the outer fold with its own $t^\star$. The thresholds vary by fold, so Table~26 gives the median and the range.
+
+\begin{idea}[AUROC in words]
+The probability that a randomly chosen good estimate gets a higher trust score than a randomly chosen bad one. 0.5 is chance, 1.0 perfect.
+\end{idea}
+
+\textbf{Two thresholds, not one.} $\tau_q$ is a threshold on the position \emph{error} (in dm): an estimate is \emph{good} if its error is at most $\tau_q$. $t^\star$ is a threshold on the \emph{trust score} $P$ (between 0 and 1): an estimate is \emph{trusted} if $P\ge t^\star$. The first defines the label that the trust model learns, the second is chosen on the inner folds so that at least 90\% of the trusted estimates are good. Table~25 lists both for every protocol and data set; they change with the protocol because the label does.
+
+\begin{table}[!htbp]\centering
+\begin{minipage}{\textwidth}{\small\textbf{Table 25:} Thresholds of Chapter 10, median (range over the outer folds). $\tau_q$: 79\% quantile of the training error of the fold (dm), defines ``good''. $t^\star$: lowest trust score whose inner out-of-fold precision is at least 0.90 with at least 30 estimates (grid 0.05--0.995), for method A and B. LOPO has 8 folds; for NLOS tag $(0.839,1.763)$~m has no packets (7 folds with test estimates) and one fold used the fallback (highest threshold with at least 30 estimates).}\end{minipage}\par\smallskip
+\small\begin{tabular}{@{}llcccc@{}}\toprule
+set & protocol & folds & $\tau_q$ (dm) & $t^\star$ (A) & $t^\star$ (B)\\\midrule
+LOS & Random 5-fold & 5 & 4.2 (4.1--4.3) & 0.76 (0.76--0.77) & 0.76 (0.74--0.77) \\
+ & Time-block 5-fold & 5 & 6.0 (5.6--7.4) & 0.77 (0.74--0.90) & 0.77 (0.73--0.88) \\
+ & LOPO & 8 & 12.8 (10.5--14.5) & 0.62 (0.50--0.92) & 0.57 (0.45--0.89) \\
+NLOS & Random 5-fold & 5 & 5.9 (5.8--6.1) & 0.79 (0.76--0.79) & 0.78 (0.76--0.79) \\
+ & Time-block 5-fold & 5 & 10.2 (9.3--10.7) & 0.83 (0.81--0.83) & 0.82 (0.78--0.83) \\
+ & LOPO & 7 & 16.9 (14.3--18.1) & 0.90 (0.87--0.99) & 0.86 (0.78--0.99) \\
+mixed & Random 5-fold & 5 & 5.1 (5.0--5.2) & 0.74 (0.73--0.75) & 0.74 (0.73--0.75) \\
+ & Time-block 5-fold & 5 & 8.3 (7.8--8.5) & 0.77 (0.73--0.80) & 0.76 (0.71--0.80) \\
+ & LOPO & 8 & 15.2 (12.5--16.7) & 0.82 (0.76--0.99) & 0.77 (0.70--0.96) \\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Results for LOS, NLOS and mixed estimates}
+\textbf{How to read Figures 33--35.} Columns are the three protocols. Row 1: observed share of good estimates against the trust score (ten equal-count bins); the dashed lines are the selected thresholds (median over folds) and the bands their range, the dotted line is the share of good estimates overall. Row 2: precision against recall when the threshold on $P$ is swept; stars mark the selected thresholds, the dotted line the target 0.90. Row 3: error CDF (position error in decimetres) of the trusted and not trusted estimates and of all estimates, with the median ``good'' limit $\tau_q$ as a dotted line; the text in row 2 gives the range of $\tau_q$ over folds. Methods A and B are drawn in blue and pink.
+
+\textbf{LOS (Figure~33).} The flag works in all three protocols. Under random and time-block folds the selected threshold is $t^\star=0.76$ and 0.77, with precision 0.89 and 0.91 (target 0.90) and recall 0.79 and 0.64 (method A); the median error of the trusted group is 1.8~dm and 2.2~dm against 2.2~dm and 3.2~dm for all estimates. Under LOPO the AUROC is 0.93, and the trusted group (70\% of the estimates) has precision 0.99, recall 0.87, median error 5.6~dm against 6.8~dm and 95th percentile 10.5~dm against 20.4~dm.
+
+\textbf{NLOS (Figure~34).} The ranking is weaker (AUROC 0.79, 0.71 and 0.77) and the flag is strict where it is hard: under random and time-block folds $t^\star=0.79$ and 0.83, precision 0.88 and 0.90, recall 0.84 and 0.62. Under LOPO method A selects $t^\star=0.90$, trusts only 27\% of the estimates (precision 1.00, recall 0.36); method B trusts 42\% (precision 0.97, recall 0.53). Tag $(0.839,1.763)$~m has no NLOS packets, so NLOS LOPO has seven test positions, and one fold needed the fallback rule because no threshold reached the target.
+
+\textbf{Mixed (Figure~35).} With both channels the flag keeps 78\% (random), 69\% (time-block) and 48\% (LOPO, method A) of the estimates at precision 0.89, 0.90 and 0.99. Under LOPO, B trusts 59\% at precision 0.97 and recall 0.74.
+
+\textbf{What the three protocols show.} (1) The error CDFs of the trusted group lie to the left of those of all estimates in every case, and the gap grows from random folds to LOPO: under LOPO the trusted mixed estimates have a 95th percentile of 11.8~dm against 21.6~dm. (2) Under random and time-block folds the selected thresholds are tight across folds and the precision lands at the target. Under LOPO the precision overshoots (0.97--1.00 for a target of 0.90), because the inner folds are easier than the test position, and the threshold varies from 0.45 to 0.99 between folds. (3) The reliability curves follow the diagonal under random and time-block folds; under LOPO the middle of the curve is off (below the diagonal for $P\approx0.75$--0.95 in the mixed set), so $P$ is a ranking score and not a probability. (4) Methods A and B differ little: B keeps more estimates (higher recall, up to $+0.17$ under NLOS LOPO) at slightly lower precision.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.90\textwidth]{fig_opt_los.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 33:} Trust flag, LOS estimates (2\,961), methods A and B. Columns: random 5-fold, time-block 5-fold, LOPO. Rows: reliability with the selected thresholds, precision--recall with the selected operating points (stars), and error CDF of the trusted (solid) and not trusted (dotted) estimates, position error in decimetres (1~dm $=0.1$~m), dotted vertical line: median ``good'' limit $\tau_q$. Dashed horizontal line: 0.9.\end{minipage}\end{figure}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.90\textwidth]{fig_opt_nlos.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 34:} Trust flag, NLOS estimates (2\,678), same layout as Figure~33.\end{minipage}\end{figure}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.90\textwidth]{fig_opt_mixed.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 35:} Trust flag, mixed LOS and NLOS estimates (5\,639), same layout as Figure~33.\end{minipage}\end{figure}
+
+\begin{center}\begin{minipage}{\textwidth}\centering\footnotesize\renewcommand{\arraystretch}{0.95}\setlength{\tabcolsep}{3.2pt}
+\begin{minipage}{\textwidth}{\small\textbf{Table 26:} Trust flag (target precision 0.90), $K=1$. $t^\star$: selected threshold, median (range over folds); precision and recall for ``good'' $=$ error $\le\tau_q$; errors in decimetres (1~dm $=0.1$~m), trusted / all estimates. Shaded: 95th percentile of the NLOS and mixed sets.}\end{minipage}\par\smallskip
+\begin{tabular}{@{}llcccccrr@{}}\toprule
+Protocol & Method & $t^\star$ & Trusted (share) & Precision & Recall & AUROC & Median (dm) & 95th (dm)\\\midrule
+\multicolumn{9}{@{}l}{\textbf{LOS, 2\,961 estimates}}\\
+Random & A & 0.76 (0.76--0.77) & 2\,110 (71\%) & 0.89 & 0.79 & 0.78 & 1.8 / 2.2 & 5.5 / 7.2\\
+ & B & 0.76 (0.74--0.77) & 2\,213 (75\%) & 0.89 & 0.83 & 0.79 & 1.8 / 2.2 & 5.5 / 7.2\\
+Time-block & A & 0.77 (0.74--0.90) & 1\,698 (57\%) & 0.91 & 0.64 & 0.79 & 2.2 / 3.2 & 7.3 / 9.8\\
+ & B & 0.77 (0.73--0.88) & 1\,847 (62\%) & 0.91 & 0.70 & 0.80 & 2.3 / 3.2 & 7.2 / 9.8\\
+LOPO & A & 0.62 (0.50--0.92) & 2\,058 (70\%) & 0.99 & 0.87 & 0.93 & 5.6 / 6.8 & 10.5 / 20.4\\
+ & B & 0.57 (0.45--0.89) & 2\,183 (74\%) & 0.97 & 0.90 & 0.92 & 5.7 / 6.8 & 11.5 / 20.4\\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{NLOS, 2\,678 estimates}}\\
+Random & A & 0.79 (0.76--0.79) & 2\,045 (76\%) & 0.88 & 0.84 & 0.79 & 2.8 / 3.2 & \cellcolor{green!22}7.7 / 9.4\\
+ & B & 0.78 (0.76--0.79) & 2\,107 (79\%) & 0.88 & 0.86 & 0.79 & 2.8 / 3.2 & \cellcolor{green!22}7.7 / 9.4\\
+Time-block & A & 0.83 (0.81--0.83) & 1\,533 (57\%) & 0.90 & 0.62 & 0.71 & 4.8 / 5.8 & \cellcolor{green!22}11.7 / 14.0\\
+ & B & 0.82 (0.78--0.83) & 1\,626 (61\%) & 0.89 & 0.66 & 0.71 & 4.9 / 5.8 & \cellcolor{green!22}11.7 / 14.0\\
+LOPO & A & 0.90 (0.87--0.99) & 732 (27\%) & 1.00 & 0.36 & 0.77 & 6.7 / 9.6 & \cellcolor{green!22}13.4 / 23.2\\
+ & B & 0.86 (0.78--0.99) & 1\,118 (42\%) & 0.97 & 0.53 & 0.78 & 7.3 / 9.6 & \cellcolor{green!22}15.2 / 23.2\\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Mixed, 5\,639 estimates}}\\
+Random & A & 0.74 (0.73--0.75) & 4\,421 (78\%) & 0.89 & 0.86 & 0.81 & 2.2 / 2.6 & \cellcolor{green!22}6.6 / 8.5\\
+ & B & 0.74 (0.73--0.75) & 4\,493 (80\%) & 0.89 & 0.88 & 0.81 & 2.3 / 2.6 & \cellcolor{green!22}6.6 / 8.5\\
+Time-block & A & 0.77 (0.73--0.80) & 3\,899 (69\%) & 0.90 & 0.76 & 0.79 & 3.3 / 4.2 & \cellcolor{green!22}9.8 / 12.5\\
+ & B & 0.76 (0.71--0.80) & 4\,041 (72\%) & 0.90 & 0.79 & 0.80 & 3.4 / 4.2 & \cellcolor{green!22}9.8 / 12.5\\
+LOPO & A & 0.82 (0.76--0.99) & 2\,716 (48\%) & 0.99 & 0.62 & 0.84 & 5.9 / 7.8 & \cellcolor{green!22}11.8 / 21.6\\
+ & B & 0.77 (0.70--0.96) & 3\,314 (59\%) & 0.97 & 0.74 & 0.85 & 6.1 / 7.8 & \cellcolor{green!22}13.0 / 21.6\\
+\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+
+\textbf{Why the Bayesian analysis matters: it controls the tail of the position CDF.} The flag changes the median moderately and the tail a lot (Table~26, method A). Under LOPO the 95th percentile of the error falls from 21.6 to 11.8~dm for the mixed set ($-45\%$, median $7.8\to5.9$~dm, $-24\%$), from 23.2 to 13.4~dm for NLOS ($-42\%$, median $9.6\to6.7$~dm) and from 20.4 to 10.5~dm for LOS ($-49\%$); under random and time-block folds the 95th percentile of the mixed set falls by 22\% in both cases. The reason is that the epistemic variance of the Bayesian model is large exactly where the estimator extrapolates, and these are the packets that produce the long tail of the CDF (Figures~33--35, row~3). A threshold on the trust score therefore removes the tail and keeps the bulk. The consequence is a \emph{bound}: at the selected threshold at least the fraction ``precision'' of the trusted estimates (0.97--0.99 under LOPO) has an error below $\tau_q$ (12.5--16.7~dm), and the 95th percentile of the trusted errors is 11.8~dm (mixed) and 13.4~dm (NLOS). This is an empirical upper bound on the accuracy that can be promised with a given estimator at a given share of trusted estimates (48\% of the mixed and 27\% of the NLOS estimates under LOPO), and it is the NLOS and mixed regimes, where the unflagged tail is longest, that gain most. The flag reads only the output and the Bayesian uncertainty of the estimator, so the same construction is meant for any classical (OLS, MUSIC, PDDA) or learned (RBF, RFF) estimator; in this chapter it was tested for the RFF estimator only, and the bound holds for the pair estimator and flag, for the protocol and $\tau_q$ stated, and for eight tag positions.
+
+\begin{todobox}[To do: from a trust flag to a bound on the tail]
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Risk--coverage curve.} Plot the 90th, 95th and 99th percentile of the error against the share of trusted estimates while the threshold is swept, per protocol and regime, with bootstrap intervals over tag positions; this is the tail version of Figures~33--35.
+\item \textbf{Make the bound a guarantee.} Choose the threshold on the inner folds so that $P(\text{error}>\tau\mid\text{trusted})\le\alpha$ with a stated confidence (conformal or Clopper--Pearson bound), and test the claimed level on the held-out positions.
+\item \textbf{Other estimators.} Repeat with OLS, MUSIC, PDDA, RBF and the $K=5$ fusion, and compare their tails at equal coverage; this gives a fairer ranking of classical and learning-based estimators than the median.
+\item \textbf{Requirement-driven use.} Start from a requirement (for example 95\% of the positions within 1~m) and report the largest share of estimates that can be delivered, per regime; use several anchors to raise it for NLOS.
+\end{itemize}
+\end{todobox}
+
+
+\subsection{Coverage of methods A and B under the three protocols}
+Method A multiplies the Bayesian variance by one global factor $\eta^2$ estimated on the inner folds; method B learns the scale from features (Section~7.4). Figure~36 evaluates the claimed coverage $\chi^2_2$ of the angle error ellipse for all 7\,087 packets (nested, same folds). The raw Bayesian $\sigma$ becomes more overconfident with the novelty of the test data: the 90\% region contains 85\%, 61\% and 24\% of the errors under random, time-block and LOPO. Method A restores 0.90, 0.92 and 0.91 (with $\eta_A=1.2$, 2.0 and 3.4), but slightly overshoots at several positions; method B reaches 0.87, 0.86 and 0.83, and at the weakest tag position only 0.75, 0.69 and 0.60. So A is the safer calibration. The ranking of the packets by $\sigma$ is weak for all methods: the Spearman correlation between $\sigma$ and the error is 0.32--0.50 (random), 0.42--0.53 (time-block) and 0.43--0.49 (LOPO), and about 0.3--0.5 within one position. This is why the radius adds little to the trust model: removing it changes the LOS AUROC (label 1.2~m) by at most 0.002 for A and 0.015 for B.
+
+\begin{figure}[H]\centering\includegraphics[width=0.84\textwidth]{fig_AB_cv2.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 36:} Coverage of the raw Bayesian $\sigma$, method A and method B under the three protocols (all packets). Row 1: observed against nominal coverage (dashed line at 0.9); row 2: observed 90\% coverage per tag position (metres); row 3: median 2D error against predicted $\sigma$ (decile medians, dashed line $y=1.18\,x$).\end{minipage}\end{figure}
+
+\begin{idea}[How the coverage analysis depends on the $\chi^2$ distribution, and what can replace it]
+\textbf{What Figure~36 assumes.} The angle error $\mathbf e=(\Delta\mathrm{az},\Delta\mathrm{el})$ of a packet is claimed to be Gaussian with covariance $\boldsymbol\Sigma=\eta^2\boldsymbol\Sigma_B$, where $\boldsymbol\Sigma_B$ is the Bayesian posterior covariance of the estimator and $\eta^2$ the scale of method~A (a circle when $\boldsymbol\Sigma_B$ is isotropic). Then $m^2=\mathbf e^\top\boldsymbol\Sigma^{-1}\mathbf e\sim\chi^2_2$, the claimed region of level $p$ is $m^2\le q_p$ with the closed form $q_p=-2\ln(1-p)$ (4.61 for $p=0.9$, a radius of $2.15$ standard deviations), and the observed coverage is the share of packets with $m^2\le q_p$ (row~1: all $p$; rows~2--3: $p=0.9$ per position). Method~A chooses $\eta^2$ so that the inner folds reach 0.90; method~B learns the scale from features. The reference distribution therefore enters in only one place, the quantile $q_p$, and the test is valid only if (i)~the error is Gaussian, (ii)~its shape is right (isotropic, no az--el correlation), (iii)~the scale learned on the inner folds carries over to a new position (not true for the raw $\sigma$: 0.85, 0.61, 0.24), and (iv)~packets are independent, which they are not: the packets of one tag share a bias, so the effective sample size is closer to the number of positions than to 7\,087 packets.
+
+\textbf{Replacing the distribution or the method.} The pipeline stays the same: standardise the error, choose a reference distribution $F$, fit its scale (and shape) on the inner folds so that the inner coverage is nominal, and report the coverage on the outer folds as in Figure~36.
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Heavier tails.} A multivariate Student-$t$ with $\nu$ degrees of freedom ($m^2/2\sim F_{2,\nu}$) or a Gaussian scale mixture (for example a LOS-like and an NLOS-like component, with the weight given by the trust score); $\eta$ and $\nu$ are fitted jointly on the inner folds.
+\item \textbf{No distribution at all.} Replace $q_p$ by the empirical quantile of $m^2$ over inner out-of-fold predictions (split-conformal, level $\lceil(n+1)p\rceil/n$). Exchangeability holds between positions, not packets, so calibrate leave-position-out, and per bin of $\sigma$ or of the trust score (Mondrian conformal) to keep the coverage conditional.
+\item \textbf{Quantile regression.} Predict $q_p(\mathbf x)$ from the features (sigma, RSSI, geometry, trust features) with the pinball loss; method~B is the special case of a scale-only model.
+\item \textbf{Other uncertainty estimators.} Ensembles, MC dropout or posterior samples give a covariance (or a sample-based highest-density region) that is used in place of $\boldsymbol\Sigma_B$.
+\item \textbf{Classical estimators.} For OLS, MUSIC and PDDA use $\boldsymbol\Sigma$ from the Cram\'er--Rao bound or from a bootstrap of the packets; $\eta$ then measures the model mismatch, and the same coverage figure shows how large it is.
+\end{itemize}
+\textbf{Note.} The $\sigma$-EC ratio $\zeta$ (Section~10.7) uses the same reference as this box: the claimed 90\% value of the 2D error norm $\|\mathbf e\|$ is $2.15\,\sigma$ ($\chi^2_2$), not the $1.645\,\sigma$ of one axis that an earlier version used.
+\end{idea}
+
+\subsection{Trust and accuracy at each tag position}
+\textbf{Question.} Table~26 and Figures~33--35 summarise all estimates of a protocol. Here the same nested estimates are shown \emph{where they lie in the room}: when the flag says ``trusted'', is the position estimate accurate, and at which tag positions does this work?
+
+\textbf{How the figures and the table are made.} All three use the same data: the mixed set (5\,639 single-packet estimates, $K=1$), leave-one-position-out folds, uncertainty method A, and the threshold $t^\star$ that each fold selected (Table~26). Because of the nesting, the position model, the scale and the trust model of a fold have never seen the tag position that is drawn from that fold. An estimate is \emph{trusted} if its score $P$ is at least $t^\star$ and \emph{good} if its position error is at most $\tau_q$ of the fold (12.5--16.7~dm). \emph{Figure~37:} every estimate is drawn at its estimated floor position $(\hat x,\hat y)$ in a window of $\pm2$~m around its true tag position (star), trusted in green and not trusted in red; the left panel holds the LOS and the right panel the NLOS packets of all eight tags, drawn on top of each other, with the share trusted next to each star and the anchor feet as triangles. \emph{Figure~38:} the same estimates, one row per tag position (and anchor) and one column each for LOS, NLOS and the mixed set; the panel title gives the number of estimates $n$, the share trusted and the median error. Tag $(1.763,1.763)$~m is seen by two anchors (circles: .104, squares: .106). \emph{Table~27:} the numbers behind the panels, one row per tag position and channel: median and 95th percentile of the position error (2D distance to the true tag, in dm), the share of good estimates, the share trusted, the precision (share of the trusted estimates that are good) and the recall (share of the good estimates that are trusted).
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.96\textwidth]{fig37_map.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 37:} Estimated positions of all packets (mixed set, LOPO, method A, threshold of Table~26) for LOS (left) and NLOS (right), trusted in green and not trusted in red, around the true tag positions (stars, with the share trusted) and the anchor feet (triangles).\end{minipage}\end{figure}
+
+\textbf{Interpretation: when the trust is high, the positioning accuracy is high.} (1) In the whole set the trusted estimates have a median error of 5.9~dm against 12.5~dm for the not trusted ones, and a 95th percentile of 11.8 against 23.6~dm; for LOS the medians are 5.6 and 14.0~dm and for NLOS 6.9 and 11.6~dm. (2) Position by position the same holds. Over the 15 position--channel groups of Table~27 the share trusted is strongly rank-correlated with the median error (Spearman $-0.79$), the 95th percentile ($-0.94$) and the share of good estimates ($+0.95$). The eight groups with at least 50\% trusted have an average median error of 6.7~dm (95th percentile 11.8~dm), the other seven 11.6~dm (20.5~dm). Tag $(1.763,0)$~m is the clearest case: 99\% (LOS) and 59\% (NLOS) trusted, median errors of 5.0 and 6.0~dm. (3) Where the flag withholds trust, the estimates are indeed poor: at tag $(0,1.763)$~m only 1\% (LOS) and 0\% (NLOS) are trusted, and the median errors are 16.6 and 17.3~dm with 21\% and 11\% good estimates; the flag has learned that estimates here are far from the training data. (4) Whenever the flag trusts something, it is right: the precision is 94--100\% in all 14 groups with trusted estimates. (5) The price is recall. For LOS it is 82--99\% at five of the eight tag positions, but for NLOS the flag keeps only 29--62\% of the good estimates at the tags where it works, and almost none at the two weakest ones. A high trust score is therefore a reliable sign of an accurate estimate, but a low score does not prove a bad one (for LOS 47\% of the not trusted estimates are still good).
+
+\begin{table}[!htbp]\centering
+\begin{minipage}{\textwidth}{\small\textbf{Table 27:} Trust flags per true tag position $(x,y)$ in metres, anchor and channel (mixed-set model, method A, leave-one-position-out, threshold of Table~26). Errors in dm. Good: error $\le\tau_q$ of the fold (12.5--16.7\,dm); trusted: share flagged trusted; precision: share of trusted that are good; recall: share of good that are flagged trusted. Tag $(1.763,1.763)$ pools anchors .104 and .106. A dash: no estimate was flagged trusted.}\end{minipage}\par\smallskip
+\small\resizebox{\textwidth}{!}{\begin{tabular}{@{}rrlrrrrrrrr@{}}\toprule $x$ (m) & $y$ (m) & anchor & Ch. & $n$ & median (dm) & 95th (dm) & good (\%) & trusted (\%) & precision (\%) & recall (\%)\\\midrule
+0 & 0 & .103 & LOS & 315 & 3.5 & 8.0 & 100 & 87 & 100 & 87 \\
+0 & 0 & .103 & NLOS & 350 & 5.1 & 12.0 & 98 & 43 & 100 & 44 \\
+0 & 0.839 & .103 & LOS & 320 & 7.3 & 9.9 & 100 & 94 & 100 & 94 \\
+0 & 0.839 & .103 & NLOS & 329 & 10.3 & 19.3 & 91 & 26 & 100 & 29 \\
+0 & 1.763 & .103 & LOS & 326 & 16.6 & 22.9 & 21 & 1 & 100 & 3 \\
+0 & 1.763 & .103 & NLOS & 335 & 17.3 & 24.9 & 11 & 0 & -- & 0 \\
+0.839 & 0 & .102 & LOS & 305 & 9.0 & 13.1 & 98 & 81 & 100 & 82 \\
+0.839 & 0 & .102 & NLOS & 366 & 10.1 & 18.5 & 85 & 56 & 94 & 62 \\
+0.839 & 1.763 & .104 & LOS & 286 & 6.0 & 13.0 & 99 & 84 & 99 & 84 \\
+1.763 & 0 & .102 & LOS & 366 & 5.0 & 7.5 & 100 & 99 & 100 & 99 \\
+1.763 & 0 & .102 & NLOS & 356 & 6.0 & 13.0 & 96 & 59 & 98 & 60 \\
+1.763 & 0.839 & .106 & LOS & 370 & 6.7 & 11.4 & 99 & 95 & 100 & 96 \\
+1.763 & 0.839 & .106 & NLOS & 283 & 9.7 & 15.8 & 93 & 37 & 100 & 40 \\
+1.763 & 1.763 & .104 + .106 & LOS & 673 & 8.5 & 22.2 & 60 & 25 & 100 & 42 \\
+1.763 & 1.763 & .104 + .106 & NLOS & 659 & 13.5 & 26.5 & 48 & 1 & 100 & 1 \\
+\bottomrule\end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.84\textwidth,page=1]{fig_pairs.pdf}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 38:} Estimates around each tag position (mixed set, LOPO, method A, threshold of Table~26): LOS (left), NLOS (middle) and mixed (right), trusted in green and not trusted in red. The title of each panel gives $n$, the share trusted and the median error (tag positions 1--4 of 8).\end{minipage}\end{figure}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.84\textwidth,page=2]{fig_pairs.pdf}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 38 (continued):} tag positions 5--8. At tag $(1.763,1.763)$~m, circles are estimates from anchor .104 and squares from anchor .106.\end{minipage}\end{figure}
+
+\textbf{Limits of the reading.} The statements are about eight tag positions, two channels and one room; the 15 groups are not independent (one tag gives two groups), and no confidence intervals over positions were computed. The position-wise pattern is partly the flag recognising positions that are far from the training positions (tag $(0,1.763)$~m).
+
+\begin{todobox}[To do: how we want to use the trust flag]
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Gate the fusion.} Let only trusted estimates enter the position fusion with $K=5$ (Chapter~9), or give the untrusted ones a larger variance, and test whether the 95th percentile of the fused error drops as it does for single packets.
+\item \textbf{Trigger a particle filter.} Use the calibrated $\sigma$ (method A, through Eq.~(66)) as the likelihood width of each packet and $P$ (zero below $t^\star$) as its weight, so untrusted packets hardly move the particles and the cloud gives a position interval; compare with the gate and the $K=5$ fusion.
+\item \textbf{Report with the flag.} Quote every accuracy with the trusted share, the precision and the median error of the trusted group, per protocol and position (Table~27); say ``no position'' for the rest.
+\item \textbf{Choose the operating point by application.} A safety-critical use needs precision $\ge 0.95$ and accepts a low recall; tracking can use a lower threshold. The threshold is always selected on inner folds, never on the test positions.
+\item \textbf{More positions.} Record the room centre $(1,1)$ and interior positions and repeat Figures~37--38 and Table~27 with bootstrap intervals over positions; this is the only way to confirm that the trust holds at an unseen position.
+\item \textbf{Read the score as a confidence.} In essence $P$ is a calibrated Bayesian predictive uncertainty: it is built from the epistemic variance, rescaled by the learned scale (A or B), and gives the probability that the error is at most $\tau_q$; it may be read as a confidence value once the reliability curve is checked (Figures~33--35, row~1: close, not exact). Intervals: (i)~recalibrate $P$ on the inner folds (isotonic or Platt); (ii)~Wilson intervals per score level and a bootstrap over tag positions, the independent units; (iii)~a split-conformal quantile, the 90\% quantile of the error of the trusted inner-fold estimates (``error $\le q_{0.9}$ with 90\% confidence''), or the calibrated radius $2.15\,\eta\,\sigma$ ($\chi^2_2$, Section~10.5) mapped through Eq.~(66) to a position ellipse. Test the coverage with the nested protocols (Figure~36).
+\item \textbf{Several anchors.} Compare the flags of different anchors (a position is trusted when two agree) and add per-position bias calibration with a few packets at known spots, to raise the recall at the weak tags.
+\end{itemize}
+\end{todobox}
+
+\subsection{The $\sigma$-EC diagnostic and the limits of the flag}
+\textbf{$\sigma$-EC.} Each packet's stated $\sigma$ is compared with the error that packets of the same $\sigma$ had at the other positions, with the reference of Figure~36. Let $\mathbf e=(\Delta\mathrm{az},\Delta\mathrm{el})$, $\sigma_r=\sqrt{(\sigma_{\mathrm{az}}^2+\sigma_{\mathrm{el}}^2)/2}$ and $c=\sqrt{q_{0.9}}=2.15$ the $\chi^2_2$ radius of the claimed 90\% region (Section~10.5). In ten $\sigma_r$-bins let $\sigma_{r,k}$ be the median $\sigma_r$ and $q_k$ the 90th percentile of $\|\mathbf e\|$. An isotonic map $\kappa$ through the pairs $(\sigma_{r,k},q_k)$ gives the corrected $\sigma_C=\kappa(\sigma_r)/2.15$ (Eq.~(70)), the $\sigma$ for which the claimed 90\% radius equals the observed one. The ratio $\zeta=\sigma_C/\sigma_r$ (Eq.~(71)) is the factor by which the stated $\sigma$ must be multiplied, i.e.\ the observed over the claimed 90\% radius; $\sigma_C$ enters the flag only through $\zeta$. A packet is flagged overconfident for $\zeta>\tau_\zeta$ and underconfident for $\zeta<1/\tau_\zeta$, with the threshold $\tau_\zeta=\sqrt{q_{0.95}/q_{0.90}}=1.14$ (Eq.~(72)); a packet is then calibrated when its claimed 90\% region holds about 83--95\% of the errors:
+\begin{equation}
+\sigma_C(\sigma_r)=\frac{\kappa(\sigma_r)}{2.15},\qquad \kappa=\mathrm{Iso}\big(\{(\sigma_{r,k},q_k)\}_{k=1}^{10}\big),
+\end{equation}
+\begin{equation}
+\zeta(\sigma_r)=\frac{\sigma_C(\sigma_r)}{\sigma_r}=\frac{\kappa(\sigma_r)}{2.15\,\sigma_r},
+\end{equation}
+\begin{equation}
+\text{$\sigma$-EC flag}=\begin{cases}\text{over}&\zeta>\tau_\zeta,\\ \text{under}&\zeta<1/\tau_\zeta,\\ \text{calibrated}&\text{otherwise,}\end{cases}\qquad \tau_\zeta=1.14 .
+\end{equation}
+\begin{idea}[What the isotonic map $\kappa$ does]
+Each of the ten $\sigma_r$-bins gives a noisy pair $(\sigma_{r,k},q_k)$, $q_k$ being the observed 90\% radius. A larger stated $\sigma$ should go with a larger error, so the map from $\sigma_r$ to $q$ must be non-decreasing. \emph{Isotonic regression} returns the non-decreasing step curve closest to the ten pairs in least squares: where neighbouring $q_k$ break the order, they are replaced by their pooled average (pool-adjacent-violators~\cite{ayer55,barlow72}).  It has no tuning parameter and is a standard way to calibrate scores~\cite{zadrozny02,niculescu05}. $\kappa$ is fitted on the inner-fold predictions of each set, evaluated at the outer-fold $\sigma_r$ (constant outside the fitted range), and divided by $2.15$ (Eq.~(70)); the fit is scikit-learn's \texttt{IsotonicRegression}~\cite{pedregosa11}.
+\end{idea}
+Figure~39 applies the diagnostic to the nested folds of the three sampling strategies (bars: underconfident $\zeta<1/\tau_\zeta$, calibrated, overconfident $\zeta>\tau_\zeta$). For LOS the diagnostic flags mainly underconfidence (57\%, 30\% and 32\% under random, time-block and LOPO folds) and little overconfidence (4\%, 0\% and 11\%). For NLOS most estimates are overconfident under random and time-block folds (55\% and 77\%) and 26\% under LOPO, with 14\%, 1\% and 5\% underconfident. For the mixed set 26\%, 36\% and 13\% are overconfident and 36\%, 7\% and 20\% underconfident. The mean joint coverage of method~A under LOPO is 0.91 (Figure~36), but this average hides a $\sigma$-dependence: the weak NLOS cases are overconfident and the easy LOS cases underconfident. The classes depend on $\tau_\zeta$: the wider $\tau_\zeta=1.19$ (80--96\%) would leave under 40 overconfident NLOS and mixed estimates under LOPO instead of 683 and 758, while the earlier per-axis $1.645\,\sigma$ gave 618 and 945. The direction of the flag changes with the regime and the protocol, so it is not part of the accepted flag; method~A (Section~10.5) corrects $\sigma$.
+
+\begin{figure}[H]\centering\includegraphics[width=0.96\textwidth]{fig_sigma_ec.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 39:} Number of estimates flagged by $\sigma$-EC per sampling strategy (panels) and data set (rows, with $n$): underconfident (blue), calibrated (grey), overconfident (orange); method~A; bar length in \% of the estimates.\end{minipage}\end{figure}
+
+\textbf{Does the flag keep its precision inside the $\sigma$-EC classes?} Table~28 gives the precision and recall of the unchanged flag of Section~10.6 inside each class of Figure~39. Under LOPO the precision is 98--100\% in every class with enough data, and the class separates the recall (mixed: 95\% of the good underconfident estimates are trusted, but 53\% of the calibrated and 41\% of the overconfident ones; NLOS: 92\%, 33\% and 33\%). Under random and time-block folds, 8 of the 26 cells with enough data are below 90\% (down to 79\%), all calibrated or overconfident.
+
+\begin{table}[!htbp]\centering
+\begin{minipage}{\textwidth}{\small\textbf{Table 28:} Precision and recall (\%) of the trust flag of Section~10.6 inside the $\sigma$-EC classes of Figure~39 (method~A). Precision: good share of the trusted; recall: trusted share of the good; dash: fewer than 10. Red: precision below 90\%.}\end{minipage}\par\smallskip
+\footnotesize\renewcommand{\arraystretch}{0.82}\resizebox{\textwidth}{!}{\begin{tabular}{@{}llrrrrrrrrr@{}}\toprule
+ & & \multicolumn{3}{c}{underconfident} & \multicolumn{3}{c}{calibrated} & \multicolumn{3}{c}{overconfident}\\\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
+set & protocol & $n$ & prec. & rec. & $n$ & prec. & rec. & $n$ & prec. & rec.\\\midrule
+LOS & Random & 1675 & 91 & 99 & 1162 & \cellcolor{red!14}85 & 47 & 124 & \cellcolor{red!14}79 & 21 \\
+ & Time-block & 881 & 94 & 97 & 2080 & \cellcolor{red!14}89 & 48 & 0 & -- & -- \\
+ & LOPO & 949 & 100 & 100 & 1683 & 98 & 80 & 329 & 98 & 70 \\
+NLOS & Random & 382 & 96 & 100 & 818 & 90 & 99 & 1478 & \cellcolor{red!14}83 & 68 \\
+ & Time-block & 36 & 100 & 97 & 570 & \cellcolor{red!14}81 & 55 & 2072 & 91 & 63 \\
+ & LOPO & 124 & 100 & 92 & 1871 & 100 & 33 & 683 & 100 & 33 \\
+mixed & Random & 2049 & 94 & 100 & 2135 & \cellcolor{red!14}84 & 88 & 1455 & \cellcolor{red!14}87 & 56 \\
+ & Time-block & 392 & 100 & 97 & 3241 & 92 & 85 & 2006 & \cellcolor{red!14}81 & 54 \\
+ & LOPO & 1137 & 100 & 95 & 3744 & 99 & 53 & 758 & 100 & 41 \\
+\bottomrule\end{tabular}}
+\end{table}
+
+\textbf{Precision or recall?} Precision tells whether a trusted packet can be relied on, recall how many of the good packets are kept. For use of the flag, high precision is enough: under LOPO it is 98--100\% in the calibrated class (and in every other class with enough data), so a trusted estimate is almost always good, whatever the recall. The low recall (53\% for mixed, 33\% for NLOS) only means that about half to two thirds of the good calibrated estimates are discarded; because this class is the largest (66\% of the mixed LOPO estimates), most of the recall lost by the flag sits here. That is acceptable when a wrong position is costly and a packet may be skipped (safety-critical use, ``no position''). Recall matters when a position is needed from most packets, as in continuous tracking. Under LOPO the calibrated class then has headroom (precision 98--100\% against a target of 90\%), so a lower threshold $t^\ast$ for this class could trade some precision for recall; this is untested. Under random and time-block folds the calibrated precision is already 81--92\% (below 90\% in four of six cells), so the trusted packets cannot be relied on there and recall is not the issue.
+
+\textbf{Systematic offsets.} Earlier versions of the flag trusted 78\% of the LOS estimates of tag $(0,1.763)$~m, although their median error is 17~dm. With the nested flag, 1\% (LOS) and 0\% (NLOS) of the estimates of this tag are trusted (Figure~37 and Table~27), so the consistent offset is now caught; tag $(1.763,1.763)$~m is also mostly not trusted (25\% of LOS and 1\% of NLOS). The flag is unreliable at the positions where the model must extrapolate, which is the information it uses.
+
+\begin{todobox}[To do: a range-error flag (a flag that was tried and dropped)]
+A flag for ``over- or underestimate on the extremes'' was defined from the signed range error to the anchor $\mathbf a$,
+\begin{equation}
+s_r=\|\hat{\mathbf p}-\mathbf a\|-\|\mathbf p-\mathbf a\|,
+\end{equation}
+with the classes \emph{under} ($s_r<-0.3$~m), \emph{ok} and \emph{over} ($s_r>0.3$~m). A first version reached 77\% accuracy, but this was an artifact: the radial distance from the room centre was a feature and almost equals the label. With the range definition the accuracy is 35--36\% against a 41\% majority baseline (chance). The label is almost fixed per tag position (near tags are over-, far tags underestimated), so a model trained on seven positions cannot learn the direction of a bias at an unseen position, and the other anchors' estimates did not help (range-error correlation 0.21). Reopening it would need per-position bias calibration or many more tag positions, features that do not equal the label, and a comparison with the majority baseline.
+\end{todobox}
+
+\subsection{Confidence-aware combination of flags for 2D localization}
+\textbf{Idea.} Sections~10.3--10.7 give a 2D position estimate with three indicators. Two of them are \emph{fixed}: they are computed from the packet alone and are known at test time.
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Trust flag.} The logistic-regression score $P$ (Section~10.3) estimates the probability that the position error of the packet is at most $\tau_q$. A packet is \emph{trusted} when $P\ge t^\ast$, where $t^\ast$ is the lowest score at which the inner out-of-fold precision is at least 0.90 (with at least 30 estimates).
+\item \textbf{$\sigma$-EC class.} The ratio $\zeta=\sigma_C/\sigma_r$ (Eqs.~(70)--(71)) tells whether the stated $\sigma_r$ is too small, about right or too large at that value of $\sigma_r$: \emph{overconfident} for $\zeta>\tau_\zeta$, \emph{underconfident} for $\zeta<1/\tau_\zeta$ and \emph{calibrated} otherwise (Eq.~(72)).
+\end{itemize}
+The third indicator is \emph{not} fixed: the \textbf{good} label $g=[\,\|\hat{\mathbf p}-\mathbf p\|\le\tau\,]$, the acceptable localization error. It needs the true position, so it cannot be used to select packets; it is the target against which the two flags are measured (precision and recall in Tables~26--28). Its threshold $\tau$ is a requirement, not a property of the packet, and in this chapter it is the quantile $\tau_q$ of the training error, which moves with the protocol (5.1, 8.3 and 15.2~dm for the mixed set, Table~25). The idea of this section is to \emph{combine} the two fixed flags and report with every position the accuracy that can be promised for a chosen $\tau$: a packet is selected when it is trusted, possibly only in some $\sigma$-EC classes, and the claimed radius of Section~10.2 (from $\sigma$ or from $\sigma_C$) is at most $\tau$. Table~29 lists how $\tau$ can be fixed in the training phase.
+
+\begin{table}[!htbp]\centering
+\begin{minipage}{\textwidth}{\small\textbf{Table 29:} Ways to fix the acceptable error $\tau$ of the good label in the training phase. ``Stable'' asks whether the same $\tau$ keeps its meaning across data sets and protocols; ``used'' marks what this chapter does.}\end{minipage}\par\smallskip
+\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{3.7cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.4cm}@{}}\toprule
+approach & how $\tau$ is found & meaning of ``good'' & stable & status\\\midrule
+Training-error quantile $\tau_q$ & 79\% quantile of the training error of the fold & 79\% of the training packets are good; the share in the test data varies & no: 5.1, 8.3 and 15.2~dm & used (11.3--11.7)\\
+Mean or median of the training error & average of the training errors & an error at or below the typical one & no; the mean is set by the tail & not tested\\
+Mean plus $c$ standard deviations & mean $+\,c\cdot$std of the training errors & an error within $c$ standard deviations & no; heavy tails, the share of good packets is not controlled & not tested\\
+Fixed application value & set by the requirement, e.g.\ 0.5, 1.0, 1.5 or 2.0~m & an error the application accepts & yes in meaning, but the share of good packets varies & 1.2~m was rejected; a sweep is proposed\\
+Quantile of the inner out-of-fold error & as $\tau_q$, from the inner folds, which imitate the error at a new position & 79\% of the out-of-fold packets are good & follows the novelty of the test data & not tested\\
+Conformal quantile of the trusted error & 90\% quantile of the error of the trusted inner-fold estimates & ``error $\le\tau$ with 90\% confidence'' among the trusted packets & follows the protocol & to do (Section~10.4)\\
+\bottomrule\end{tabular}
+\end{table}
+
+\begin{todobox}[To do: confidence-aware selection of packets]
+(1)~Repeat the gated scenario for other requirements and levels ($\tau_{\mathrm{req}}=5$--20~dm, $1-\alpha=0.8$--0.95), where the radius and $\sigma$-EC gates should matter more than at 15~dm. (2)~Test a threshold $t^\ast_c$ per $\sigma$-EC class and a radius gate with $\sigma_C$ instead of $\sigma$. (3)~Report the coverage at each tag position and a bootstrap over positions. (4)~Report with every position the triple (trusted or not, $\sigma$-EC class, claimed radius) so that the user chooses $\tau$.
+\end{todobox}
+
+\subsubsection{Gated best-case scenario}
+\textbf{Idea.} In the best case the user fixes an acceptable error $\tau_{\mathrm{req}}$ and a confidence level $1-\alpha$ (for example 1~m and 90\%), and a packet must pass three gates before its position is reported as valid (Figure~40). Below it is run for $\tau_{\mathrm{req}}=15$~dm and $1-\alpha=0.90$.
+
+\textbf{Training phase} (training positions only, inner folds). (1)~Fit the estimator, the $\sigma$ scale of method~A, the trust model with $t^\ast$ and the map $\kappa$ of $\sigma$-EC. (2)~Compute the conformal bound $\hat q$, the $\lceil (n+1)(1-\alpha)\rceil/n$ quantile of the errors of the inner out-of-fold packets that pass the gates. (3)~Compare $\hat q$ with $\tau_{\mathrm{req}}$; if $\hat q>\tau_{\mathrm{req}}$ the requirement cannot be met at this level and the gates must be tightened (a higher $t^\ast$ or a smaller admitted radius).
+
+\begin{idea}[Why the quantile level $\lceil (n+1)(1-\alpha)\rceil/n$]
+Let $e_1,\dots,e_n$ be the calibration errors and $e_{n+1}$ the error of a new packet. If these $n+1$ errors are exchangeable, the rank of $e_{n+1}$ among them is uniform on $\{1,\dots,n+1\}$, so $\Pr\big(e_{n+1}\le e_{(k)}\big)=k/(n+1)$ for the $k$-th smallest calibration error, whatever the error distribution is~\cite{vovk05,lei18}. Choosing $k=\lceil (n+1)(1-\alpha)\rceil$ therefore guarantees a coverage of at least $1-\alpha$, and without ties of at most $1-\alpha+1/(n+1)$, so the bound is not wasteful. The plain $(1-\alpha)$ quantile uses $k=\lceil n(1-\alpha)\rceil$ and covers only $k/(n+1)$, which is too little: for $n=30$ and $\alpha=0.1$ the corrected rank is 28 (coverage $28/31=90.3\%$) and the plain one 27 ($27/31=87.1\%$). The correction matters for small $n$; for $n<(1-\alpha)/\alpha=9$ no finite bound exists at $\alpha=0.1$, which is why a minimum of $n=30$ gated inner packets is required. The guarantee needs exchangeability, which the packets of one tag position do not satisfy and a new position breaks, so the coverage of 80--97\% in Table~30 is only approximately the target~\cite{angelopoulos21}.
+\end{idea}
+
+\textbf{Test phase} (every tag--anchor packet). Estimate the position $\hat{\mathbf p}$ and a bound $b$, the claimed 90\% radius from $\sigma$ or from $\sigma_C$ (Section~10.2), or $\hat q$ scaled by $\sigma_C$. \emph{Gate~1:} $b\le\tau_{\mathrm{req}}$. \emph{Gate~2:} the packet is trusted, $P\ge t^\ast$. \emph{Gate~3:} the $\sigma$-EC class is not overconfident. A packet that passes all three is reported as a valid position with its bound; otherwise no position is reported, with the failed gate as the reason.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.96\textwidth]{fig_gated_flow.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 40:} The gated best-case scenario: training phase (top), the three gates applied to every packet (middle) and the evaluation on the outer fold, where the true error is known (bottom). Blue: gates and fitted parts; green: valid output; orange: rejection.\end{minipage}\end{figure}
+
+\textbf{Design choices.} (i)~The true error is unknown at test time, so Gate~1 uses the \emph{claimed} bound; the true error is used only in the evaluation. (ii)~Gate~3 admits calibrated \emph{and} underconfident packets: the underconfident class is the most reliable one in Table~28 (precision 94--100\% and recall 92--100\% under LOPO), whereas the calibrated class has a precision of 81--92\% under random and time-block folds; requiring ``calibrated'' only would discard the best packets, and the two rules are to be compared. (iii)~$\hat q$ must be computed on the packets that pass \emph{all} gates, otherwise adding a gate after the quantile is fixed breaks the coverage statement. The evaluation reports the yield (share of valid packets), the precision of the valid set against $1-\alpha$, the coverage at each tag position, the median and 95th percentile of the error, and the gate combinations (each gate alone, in pairs and all three).
+
+\textbf{Implementation and run.} The scenario is run with $\tau_{\mathrm{req}}=15$~dm and $1-\alpha=0.90$ for the three sampling strategies and the LOS, NLOS and mixed sets (method~A, nested folds, $K=1$, the same estimates as in Sections~10.4--10.7). In each outer fold the trust model, $t^\ast$ and $\kappa$ are fitted on the inner folds; the bound is $b=2.15\,\sigma_{\mathrm{pos}}$ with $\sigma_{\mathrm{pos}}$ the per-axis position $\sigma$ obtained from the angle $\sigma$ of method~A through Eq.~(66) (the radius divided by $\sqrt2$); Gate~3 uses $\tau_\zeta=1.14$. The conformal bound $\hat q$ is the $\lceil (n+1)0.9\rceil/n$ quantile of the errors of the inner out-of-fold packets that pass the three gates ($\kappa$ is fitted in sample on the inner packets). The tightening of step~(3) was never needed: $\hat q\le\tau_{\mathrm{req}}$ at the unchanged $t^\ast$ in every fold with at least 30 gated inner packets; one of the seven NLOS LOPO folds had fewer and reported no valid position (Table~30).
+
+\begin{table}[!htbp]\centering
+\begin{minipage}{\textwidth}{\small\textbf{Table 30:} Gated scenario, $\tau_{\mathrm{req}}=15$~dm, level 90\%. Yield: valid packets in \% of all; $\hat q$: mean conformal bound; coverage: valid packets with error $\le\hat q$; precision: valid packets with error $\le15$~dm; median and 95th percentile of the error, all packets / valid packets (dm); folds with a feasible bound.}\end{minipage}\par\smallskip
+\footnotesize\renewcommand{\arraystretch}{0.9}\resizebox{\textwidth}{!}{\begin{tabular}{@{}llrrrrrrrr@{}}\toprule
+set & protocol & valid & yield & $\hat q$ & cov. & prec. & median & 95th & folds\\\midrule
+LOS & Random & 2091 & 71 & 4.2 & 89 & 100.0 & 2.2 / 1.8 & 7.2 / 5.4 & 5/5 \\
+ & Time-block & 1673 & 57 & 6.3 & 92 & 100.0 & 3.2 / 2.2 & 9.8 / 7.2 & 5/5 \\
+ & LOPO & 640 & 22 & 9.5 & 97 & 100.0 & 6.8 / 3.6 & 20.4 / 7.3 & 8/8 \\
+NLOS & Random & 1173 & 44 & 5.4 & 90 & 99.9 & 3.2 / 2.5 & 9.4 / 6.7 & 5/5 \\
+ & Time-block & 309 & 12 & 8.8 & 80 & 95.8 & 5.8 / 4.7 & 14.0 / 14.4 & 5/5 \\
+ & LOPO & 67 & 3 & 8.9 & 93 & 100.0 & 9.6 / 3.9 & 23.2 / 9.0 & 6/7 \\
+mixed & Random & 3809 & 68 & 5.0 & 89 & 99.9 & 2.6 / 2.2 & 8.5 / 6.5 & 5/5 \\
+ & Time-block & 2870 & 51 & 7.7 & 92 & 99.8 & 4.2 / 2.9 & 12.5 / 8.9 & 5/5 \\
+ & LOPO & 646 & 11 & 9.6 & 96 & 100.0 & 7.8 / 3.8 & 21.6 / 7.6 & 8/8 \\
+\bottomrule\end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.98\textwidth]{fig_gated_main.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 41:} Gated scenario ($\tau_{\mathrm{req}}=15$~dm, 90\%): (a)~yield, (b)~coverage of the valid packets at the conformal bound $\hat q$ (dashed: the 90\% target), (c)~95th percentile of the error of all packets (grey) and of the valid packets (colour); dashed: $\tau_{\mathrm{req}}$.\end{minipage}\end{figure}
+
+\textbf{Results.} (1)~The yield falls with the novelty of the test data: 44--71\% under random, 12--57\% under time-block folds and 3--22\% under LOPO, and NLOS is the hardest set. (2)~The conformal bound is far below the requirement ($\hat q=4.2$--$9.6$~dm against 15~dm) and grows from random to LOPO (LOS: 4.2, 6.3 and 9.5~dm). (3)~The valid packets cover 89--97\% of the errors at $\hat q$, close to the 90\% target; the exception is NLOS under time-block folds (80\%, precision 96\%), where the packets of a time block are not exchangeable with the calibration packets. (4)~Almost all valid packets meet the requirement (precision 99.8--100\%, except NLOS under time-block folds), and under LOPO the 95th percentile of the error falls from 20--23~dm to 7--9~dm and the median to about 4~dm. For NLOS under time-block folds the valid packets are not better in the tail (14.0 against 14.4~dm), so the gates do not help there.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.98\textwidth]{fig_gated_combinations.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 42:} Gate combinations: yield (a) and precision at 15~dm (b) of each gate alone, of the pairs and of all three, for the three sampling strategies (blocks) and the LOS, NLOS and mixed sets.\end{minipage}\end{figure}
+
+\textbf{Which gate does the work?} Figure~42 shows that the trust gate alone already gives a precision of 98--100\% (yield 27--78\%), and the other gates add no precision at this requirement. The radius gate ($b\le15$~dm) passes all packets under random folds but only 22\%, 3\% and 13\% under LOPO, where the method~A radius is inflated ($\eta_A=3.4$): it costs yield without raising precision. The $\sigma$-EC gate alone passes 23--100\% of the packets and is not a selector (precision 75--85\% under LOPO); added to the trust gate it does not raise the precision and costs yield for NLOS (76\% to 44\% under random folds). The requirement of 15~dm is lax: without the gates the precision at 15~dm is already 99\% or more under random folds, so the gain is under LOPO, where it is 85\%, 74\% and 80\% for all packets and 100\% for the valid ones at a yield of 22\%, 3\% and 11\%.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.8\textwidth]{fig_gated_cdf.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 43:} Error CDFs of all packets (grey) and of the valid packets (colour) for the three sampling strategies (columns) and the LOS, NLOS and mixed sets (rows). Dotted: conformal bound $\hat q$; dashed: $\tau_{\mathrm{req}}=15$~dm; the thin line marks 0.9.\end{minipage}\end{figure}
+
+\textbf{Where the gates act.} Figure~44 shows the gated scenario under LOPO around each tag position, in the layout of Figure~38: LOS, NLOS and mixed packets, valid in green and not valid in red. The valid packets sit at few tag positions. For LOS, 82\% of the packets of tag $(1.763,0)$~m are valid, 34\% at tag $(1.763,1.763)$~m and 28\% at tag $(0,0)$~m, and at the other positions 0--6\%; for NLOS 17\% at tag $(1.763,0)$~m and at most 1\% elsewhere; for the mixed set the shares are 50\%, 12\% and 13\% at these three tags. Where valid packets exist the error falls (LOS at tag $(1.763,1.763)$~m: median 8.5 to 3.0~dm; mixed: 11.2 to 2.9~dm), and at the positions with a consistent offset (tag $(0,1.763)$~m, median 17~dm) no packet is valid. The low yield under LOPO (Figure~41a) is therefore mostly the rejection of whole positions, as in Figure~37 and Table~27, not of single packets.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.84\textwidth,page=1]{fig_pairs_gated.pdf}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 44:} Valid (green) and not valid (red) estimates around each tag position in the gated scenario ($\tau_{\mathrm{req}}=15$~dm, 90\%, LOPO, method~A): LOS (left), NLOS (middle) and mixed (right), each with its own gates. The title of each panel gives $n$, the share of valid packets and the median error of all packets (and of the valid packets); tag positions 1--4 of 8.\end{minipage}\end{figure}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=0.84\textwidth,page=2]{fig_pairs_gated.pdf}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 44 (continued):} tag positions 5--8. At tag $(1.763,1.763)$~m, circles are estimates from anchor .104 and squares from anchor .106.\end{minipage}\end{figure}
+
+\begin{todobox}[To do: other ways to select or report packets than the gated best case]
+The gated scenario keeps a packet or rejects it. Variants of it, and different approaches, to be compared on the same nested folds, the same $\tau_{\mathrm{req}}$ and level, with yield, precision, coverage per position and the 95th percentile as in Table~30:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}
+\item[] \textbf{Variants of the gate}
+\item \textbf{One combined score instead of three gates.} Fit a single model on the inner folds from $P$, $\zeta$ and the claimed radius to the label $\|\hat{\mathbf p}-\mathbf p\|\le\tau_{\mathrm{req}}$ and apply one threshold chosen by the conformal rule; this avoids the loss of yield from stacking hard gates.
+\item \textbf{Class-conditional bound (Mondrian conformal).} Compute $\hat q$ separately per $\sigma$-EC class or per radius bin, so that the coverage holds in each group and not only on average.
+\item \textbf{Normalised bound.} Conformalise $\|\hat{\mathbf p}-\mathbf p\|/\sigma_C$ and report $\hat q\,\sigma_C$ per packet: the bound then follows the claimed radius instead of one constant.
+\item \textbf{Several anchors.} A position is valid when two or more anchors pass the gates and agree within the bound; the bound is then taken on the fused position.
+\item \textbf{Reverse use.} Fix the yield (for example 50\%) and report the bound $\hat q$ that this yield can promise, or sweep $\tau_{\mathrm{req}}$ and $1-\alpha$ to a yield--bound curve per protocol.
+\end{enumerate}
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}\setcounter{enumi}{5}
+\item[] \textbf{Approaches without a hard gate}
+\item \textbf{Prediction region for every packet.} Report no rejection but a region of radius $\hat q\,\sigma_C$ around every estimate (split conformal); a user with a requirement then accepts the packets whose region is small enough.
+\item \textbf{Selective prediction with a guarantee.} Choose the threshold on $P$ by a risk-controlling procedure (Learn-then-Test or Clopper--Pearson on the inner folds) so that $P(\text{error}>\tau_{\mathrm{req}}\mid\text{reported})\le\alpha$ with a stated confidence.
+\item \textbf{Predicted error quantile.} Regress the 90th percentile of the error on the ten features (quantile regression, conformalised) and use it directly as the bound, with no separate trust flag.
+\item \textbf{A trust score for every $\tau$.} Train an ordinal or multi-threshold model (or an error CDF per packet) so that one score gives $P(\text{error}\le\tau)$ for any $\tau$, instead of one model per $\tau_q$.
+\item \textbf{Decision by cost.} Report a packet when its expected gain exceeds the cost of a wrong position, using the calibrated $P$ and a cost ratio set by the application.
+\item \textbf{Filter instead of gate.} Feed all estimates, weighted by $P$ and $\sigma_C$, to the particle filter or the $K=5$ fusion of Section~10.6 and report the filtered position with its interval.
+\end{enumerate}
+\end{todobox}
+
+\begin{checkbox}[Check yourself]
+(1)~Why is $\sigma_C$ a function of $\sigma_r$ only, and what does $\zeta>\tau_\zeta$ tell you about a packet? (2)~Why is the conformal bound the $\lceil (n+1)(1-\alpha)\rceil/n$ quantile and not the plain 90\% quantile, and which assumption fails at a new tag position? (3)~At $\tau_{\mathrm{req}}=15$~dm, which gate does most of the selecting, and why does the radius gate cost yield under LOPO? (4)~Why can the share of valid packets be 0\% at a whole tag position (Figure~44)?
+\end{checkbox}
+
+% The list is printed at the end of Chapter 11; the items are defined here (hidden) so that \cite gives [32]-[39].
+% (the hidden bibliography that kept the citation numbers [32]-[39] in the standalone build is not needed here: the reference list is in chapters/ch11.tex)

@@ -1,0 +1,11 @@
+name: ble-aoa-trust
+channels: [conda-forge]
+dependencies:
+  - python>=3.10
+  - numpy
+  - scipy
+  - pandas
+  - scikit-learn
+  - matplotlib
+  - pyyaml
+  - pytest
