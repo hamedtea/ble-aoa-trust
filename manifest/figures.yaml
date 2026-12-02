@@ -13,7 +13,7 @@ figures:
   4:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig4, file: results/figures/fig04_board_frame.png}
   5:  {status: partial, module: aoa.chapters.ch02_geometry.figs, function: fig5, file: results/figures/fig05_ublox_error.png, note: "est_raw only; the filtered est is not in pk.npz"}
   6:  {status: partial, module: aoa.chapters.ch02_geometry.figs, function: fig6, file: results/figures/fig06_ublox_vs_geometry.png, note: "est_raw only"}
-  7:  {status: not_reproducible, module: aoa.chapters.ch03_phasors.fig_phasors, function: fig7c, file: results/figures/fig07c_cfo_hist.png, note: "panels (a), (b) need the raw I/Q samples; only the histogram of the estimated omega is drawn"}
+  7:  {status: implemented, module: aoa.chapters.ch03_phasors.fig_phasors, function: fig7, file: results/figures/fig07_cfo.png, note: "drawn from the raw I/Q; numbers equal the PDF"}
   8:  {status: implemented, module: aoa.chapters.ch03_phasors.fig_phasors, function: fig8, file: results/figures/fig08_packet_phasors.png}
   9:  {status: implemented, module: aoa.chapters.ch05_estimators.fig_calibration, function: fig9, file: results/figures/fig09_calibration.png, check: "median |residual| 27 / 25 / 29 deg as in the PDF"}
   10: {status: implemented, module: aoa.chapters.ch05_estimators.figs_packet, function: fig10, file: results/figures/fig10_bartlett.png, check: "peak (-33.0, 3.0) deg, power 75, OLS refined (-29.9, 6.0)"}
@@ -51,10 +51,10 @@ figures:
   42: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated, function: make, file: results/figures/fig_gated_combinations.png}
   43: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated, function: make, file: results/figures/fig_gated_cdf.png}
   44: {status: implemented, module: aoa.chapters.ch10_trust.fig_pairs, function: make, file: results/figures/fig_pairs_gated.pdf}
-  45: {status: lost, note: "repository tree, drawn in LaTeX (tutorial/chapters/ch11.tex)"}
+  45: {status: drawn_in_latex, note: "repository tree, drawn in LaTeX (tutorial/chapters/ch11.tex)"}
 tables:
   1:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: table1, file: results/tables/table01_geometry.csv, check: "all 13 rows equal the PDF"}
-  2:  {status: partial, module: aoa.chapters.ch02_geometry.figs, function: table2, file: results/tables/table02_ublox.csv, check: "est_raw rows equal the PDF (7.1 / 26.8 deg 2D median)", note: "the rows of the filtered est are missing (not in pk.npz)"}
+  2:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: table2, file: results/tables/table02_ublox.csv, check: "est_raw rows equal the PDF (7.1 / 26.8 deg 2D median)", note: "the rows of the filtered est are missing (not in pk.npz)"}
   3:  {status: not_reproducible, note: "sample indices of the 82-sample pattern; need the raw I/Q samples (the pattern itself is text in tutorial/chapters/ch03.tex)"}
   4:  {status: drawn_in_latex, note: "symbols"}
   5:  {status: implemented, module: aoa.chapters.ch05_estimators.calibration_effect, function: make, file: results/tables/table05_calibration_effect.csv, check: "all OLS, MUSIC, PDDA, RBF cells equal the PDF; RFF within 0.8 deg"}

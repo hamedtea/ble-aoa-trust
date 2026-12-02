@@ -23,8 +23,8 @@ Run `python main.py run --chapters ch05_estimators ch08_weighting ch09_position`
 
 | Item | Why |
 |---|---|
-| Figure 7 (a)-(b), Table 3 | need the raw I/Q samples; only the histogram of the estimated CFO is drawn (`fig07c_cfo_hist.png`) |
-| Rows "filtered est" of Table 2, the u-blox rows of Table 12, the u-blox curve of Figure 25 | the filtered u-blox angle `est` is not in `pk.npz` (only `est_raw`) |
+| Figure 7 (a)-(d) | now drawn from the raw I/Q (`fig07_cfo.png`); numbers match the PDF (11°/35°, 63°→18°, ω = −0.121). Table 3 is a static sample-pattern table (LaTeX) |
+| Rows "filtered est" of Table 2, u-blox rows of Table 12, u-blox curve of Figure 25 | now computed from `est` (rebuilt from the raw joblib file); Table 2 and the u-blox cells of Table 12 equal the PDF exactly |
 | Figure 1, Figure 45, symbol tables | drawn in LaTeX (`tutorial/`) |
 | `data/processed/folds.npz`, `rand5` | the seed was not recorded; use the shipped file. `time5` is regenerated at 99.7 %, `lopo` exactly |
 | the original frozen v0 `aoa_lib.py` | not recovered; replaced by the re-implementation above |
@@ -37,3 +37,18 @@ Run `python main.py run --chapters ch05_estimators ch08_weighting ch09_position`
 * **Mixed scenario of Chapter 8** uses the (position, anchor) pairs that have both LOS and NLOS packets; this rule reproduces the tails of Table 18.
 
 If the original sources turn up, drop them into the chapter groups and compare with `manifest/figures.yaml` (`check:` fields list the numbers each item reproduces).
+
+## RFF kernel width: search result (2026-12-02)
+
+The original RFF code (`model11.py`) is identical to `aoa/chapters/ch05_estimators/rff.py` except that the
+width multiplier `S_MULT` was a command-line argument (default 1.0); the value used for the frozen v0 numbers
+is not recorded. A search over multiplier 0.5-2.0 and seeds 0-4 found no setting that reproduces the PDF:
+multiplier 0.75-0.82 (seed 0) gets Table 12 RFF cal. LOS/NLOS median 16.7-16.9 / 22.9-23.0 (PDF 16.8 / 23.0),
+but the raw columns (PDF 17.1 / 23.8, ours 16.1-16.4 / 23.2-23.4) and the coverage (PDF .25/.18/.21, ours
+.22-.23/.17-.18/.20-.21) stay off, so it is a one-number fit and NOT adopted. Default stays 1.0.
+Fixed: `protocols.run_all` ignored `rff.bandwidth_multiplier/bandwidth_subsample/bandwidth_seed` from the config.
+
+## Update 2026-12-02 (raw file received)
+- `data/raw/dfs_ipin2027.pkl` = the supplied joblib file, zlib-decompressed and re-pickled; `pk.npz` rebuilt: all old arrays identical, new `est` (filtered u-blox) and `ts`.
+- Chapters 5-6 use `rff.protocol_bandwidth_multiplier = 1/sqrt(2)` (best of 9 settings against 16 PDF cells; mean miss 0.4 deg, not exact). Chapters 7-10 keep 1.0.
+- time5 folds regenerated from time stamps agree with the shipped file for 99.7 % of packets (fold sizes identical); rand5 seed not found.

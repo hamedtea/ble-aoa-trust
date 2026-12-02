@@ -1,6 +1,6 @@
 """Chapter 2: Table 1 (geometric reference per tag position and anchor), Table 2 (u-blox est_raw against the geometry), Figures 2-6.
 
-The filtered u-blox angle `est` (rows "filtered est" of Table 2, curves of Figure 25) is NOT in data/interim/pk.npz; only est_raw is."""
+The filtered u-blox angle `est` (integer degrees) and the time stamps `ts` are in data/interim/pk.npz (rebuilt from the raw file)."""
 import csv
 import numpy as np
 from aoa.viz.style import apply, outdir, ANCHOR_XY, SIDE
@@ -31,9 +31,11 @@ def ublox_err(d):
 
 
 def table2(cfg, d):
-    ea, ee = ublox_err(d); e2 = np.hypot(ea, ee); rows = []
+    rows = []
     for nm, m in (("LOS", d["los"]), ("NLOS", ~d["los"])):
-        rows.append([f"{nm}, est_raw", round(float(np.median(np.abs(ea[m]))), 1), round(float(np.median(np.abs(ee[m]))), 1), round(float(np.median(e2[m])), 1), round(float(np.quantile(e2[m], .9)), 1)])
+        for lab, k in (("est raw", "est_raw"), ("filtered est", "est")):
+            ea, ee = d[k][:, 0] - deg(d["az"]), d[k][:, 1] - deg(d["el"]); e2 = np.hypot(ea, ee)
+            rows.append([f"{nm}, {lab}", round(float(np.median(np.abs(ea[m]))), 1), round(float(np.median(np.abs(ee[m]))), 1), round(float(np.median(e2[m])), 1), round(float(np.quantile(e2[m], .9)), 1)])
     out = cfg.path("results") / "tables"
     with open(out / "table02_ublox.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["subset", "azimuth_median", "elevation_median", "2D_median", "2D_p90"]); w.writerows(rows)

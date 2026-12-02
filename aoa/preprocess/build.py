@@ -26,7 +26,7 @@ def build_from_df(cfg, df, out=None):
     az, el = G.true_angles(tx, ty, ax, ay, geo["anchor_height_m"])
     d = dict(Q=Q, lam=channel_wavelength(ch), anc=df.ap_ip.values, gx=df.x.values.astype(int), gy=df.y.values.astype(int),
              tx=tx, ty=ty, ax=ax, ay=ay, az=az, el=el, los=(df.setup_type == "LOS").values, rssi=df.rssi.values, om=om, ch=ch,
-             est_raw=np.stack(df.est_raw.values), ts=df.timestamp.values.astype(float))
+             est_raw=np.stack(df.est_raw.values), est=np.stack(df.est.values).astype(float), ts=df.timestamp.values.astype(float))
     if out:
         np.savez(out, **d)
     return d

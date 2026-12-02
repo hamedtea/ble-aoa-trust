@@ -1,19 +1,20 @@
-# ble-aoa-trust (V0)
+# ble-aoa-trust (V1.1.0)
 
 Code behind the tutorial *BLE angle-of-arrival with nested trust* (data set `dfs_ipin2027`, anchor board ANT-B10, 7,087 packets at 8 tag
 positions in a 1.763 m square, four anchors at 2.6 m). It turns raw IQ samples into angle estimates with a Bayesian variance, a plane-constrained
 floor position with a radius, a **trust flag**, **σ-EC** (an over-confidence check of σ) and the **gated** scenario (a position is reported valid only when
 all three gates pass), all evaluated with nested random 5-fold, time-block 5-fold and leave-one-position-out (LOPO) protocols.
 
-**Status: V0.** Chapter 10 and everything it needs reproduces the numbers of the tutorial exactly. The sources of Chapters 2-9 were lost and were
-**re-implemented from the PDF** and checked against its numbers (OLS, MUSIC, PDDA and RBF reproduce Tables 5, 6 and 12 exactly; Chapters 7-9 are close);
-see [docs/RECOVERY_FROM_PDF.md](docs/RECOVERY_FROM_PDF.md) for what is exact, what differs and what cannot be reproduced.
+**Status: V1.1.0 (first stable release).** Chapter 10 and everything it needs reproduces the numbers of the tutorial exactly. The sources of Chapters 2-9 were lost and
+**re-implemented from the PDF** and checked against its numbers: Table 2 (u-blox, raw and filtered), Tables 5, 6 and 12 (OLS, MUSIC, PDDA, RBF, u-blox) and the Figure 7 statistics
+reproduce exactly; the RFF cells (Table 12, Chapters 7-9) are close but not identical because the original RFF kernel width was not recorded. See
+[docs/RECOVERY_FROM_PDF.md](docs/RECOVERY_FROM_PDF.md) for what is exact, what differs and what cannot be reproduced, and [CHANGELOG.md](CHANGELOG.md) for the release history.
 
 ## Quick start
 
 ```bash
 pip install -e .[dev]                         # or: conda env create -f environment.yml
-cp /path/to/dfs_ipin2027.pkl data/raw/        # raw data are not tracked (set paths.raw in configs/default.yaml otherwise)
+cp /path/to/dfs_ipin2027.joblib data/raw/    # raw data are not tracked (see DATA_ACCESS.md); a plain .pkl also works if paths.raw points to it
 python main.py list                           # chapter groups and their requires
 python main.py all                            # preprocess -> run every chapter -> figures and tables  (about 6 min)
 python main.py run --chapters ch10_trust      # one chapter; prerequisites (ch06, ch07, ch09) run first if needed

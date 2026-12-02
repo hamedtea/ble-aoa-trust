@@ -27,6 +27,8 @@ def table12(d, E):
                 e = angle_error_deg(az, el, d["az"], d["el"])[2][msk]
                 r += [round(float(np.median(e)), 1), round(float(np.quantile(e, .9)), 1)]
             rows.append(r)
+        e = np.hypot(d["est"][:, 0] - np.degrees(d["az"]), d["est"][:, 1] - np.degrees(d["el"]))[msk]   # filtered u-blox angle, no training
+        rows.append([sub, "UBLOX_EST"] + [round(float(np.median(e)), 1), round(float(np.quantile(e, .9)), 1)] * 3)
     return rows
 
 

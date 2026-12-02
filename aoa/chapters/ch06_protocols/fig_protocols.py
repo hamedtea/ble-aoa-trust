@@ -18,13 +18,12 @@ def fig24(cfg, d, F, E):
     for j, (proto, ttl, q) in enumerate((("rand5", "(a) random 5-fold", 0), ("time5", "(b) time-block 5-fold", 2), ("lopo", "(c) leave-one-position-out", 8))):
         ax = fig.add_subplot(gs[0, j])
         for r, g in enumerate(keys):
-            i = np.where(pair == g)[0]           # packets of the pair; the file has no time stamps
-            if proto == "time5":                 # time-block folds are blocks of time by construction: order by fold
-                i = i[np.argsort(F[proto][i], kind="stable")]
+            i = np.where(pair == g)[0]
+            i = i[np.argsort(d["ts"][i], kind="stable")]     # packets of the pair in time order (time stamps of the raw file)
             test = F[proto][i] == (q if proto != "lopo" else 8)
             ax.imshow(np.where(test, 1, 0)[None], aspect="auto", extent=(0, 1, r + 1, r), cmap=plt.matplotlib.colors.ListedColormap([BLUE, ORANGE]), vmin=0, vmax=1, interpolation="nearest")
         ax.set_ylim(len(keys), 0); ax.set_xticks([]); ax.set_title(ttl, loc="left", fontweight="bold")
-        ax.set_xlabel("packets in time order →" if proto == "time5" else "packets of the pair (file order)")
+        ax.set_xlabel("packets of the pair in time order →")
         if j == 0:
             ax.set_yticks(np.arange(len(keys)) + .5)
             ax.set_yticklabels([f".10{g % 10} ({d['tx'][pair == g][0]:.3f}, {d['ty'][pair == g][0]:.3f}) m" for g in keys], fontsize=8)
@@ -58,6 +57,8 @@ def fig25(cfg, d, E):
                 x, y = cdf(e)
                 ax.plot(x, y, color=COL[m], lw=2.6 if m in ("rbf", "rff") else 1.8, ls="-" if m in ("rbf", "rff") else "--",
                         label=f"{NAMES[m]}: {np.median(e):.1f} / {np.quantile(e, .9):.1f}°")
+            eu = np.hypot(d["est"][:, 0] - np.degrees(d["az"]), d["est"][:, 1] - np.degrees(d["el"]))[sm]; xu, yu = cdf(eu)
+            ax.plot(xu, yu, color="#555555", lw=1.8, ls=":", label=f"u-blox est: {np.median(eu):.1f} / {np.quantile(eu, .9):.1f}°")
             ax.axhline(.5, color="grey", lw=.7); ax.axhline(.9, color="grey", lw=.7)
             ax.set_xlim(0, 90); ax.set_ylim(0, 1); ax.set_title(f"{sub}: {nm}", fontweight="bold"); ax.grid(alpha=.3)
             ax.legend(title="median / 90th pct", loc="lower right", fontsize=8.5)

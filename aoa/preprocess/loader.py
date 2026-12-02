@@ -15,10 +15,28 @@ class _Restricted(pickle.Unpickler):
         return super().find_class(module, name)
 
 
+def _joblib_unpickler():
+    from joblib.numpy_pickle import NumpyUnpickler
+
+    class U(NumpyUnpickler):
+        def find_class(self, module, name):
+            if module == "joblib.numpy_pickle" and name in ("NumpyArrayWrapper", "NDArrayWrapper", "ZNDArrayWrapper"):
+                return super().find_class(module, name)
+            if (module, name) in _BLOCKED or not module.startswith(_ALLOWED_PREFIX):
+                raise pickle.UnpicklingError(f"blocked global {module}.{name}")
+            return super().find_class(module, name)
+    return U
+
+
 def load_raw(path):
-    """Never modifies the file. Run Python with -I when the file is untrusted."""
+    """Never modifies the file. Accepts a plain pickle or the zlib-compressed joblib file (dfs_ipin2027.joblib).
+    Run Python with -I when the file is untrusted."""
     with open(path, "rb") as f:
-        return _Restricted(io.BytesIO(f.read())).load()
+        b = f.read()
+    if b[:1] == b"x":                                   # zlib header: joblib file
+        import zlib
+        return _joblib_unpickler()(str(path), io.BytesIO(zlib.decompress(b)), ensure_native_byte_order=True).load()
+    return _Restricted(io.BytesIO(b)).load()
 
 
 def select_packets(dfs):

@@ -1,6 +1,6 @@
 # Default configuration of the BLE AoA trust pipeline (dataset dfs_ipin2027, anchor board ANT-B10).
 paths:
-  raw: data/raw/dfs_ipin2027.pkl        # not tracked; pickle (restricted unpickler) with keys room_3000 and room_7000
+  raw: data/raw/dfs_ipin2027.joblib        # not tracked; pickle (restricted unpickler) with keys room_3000 and room_7000
   interim: data/interim
   processed: data/processed             # folds.npz is shipped here
   results: results
@@ -16,7 +16,8 @@ rff:
   features: 1500
   ridge: 1.0e-2
   seed: 0
-  bandwidth_multiplier: 1.0
+  bandwidth_multiplier: 1.0            # Chapters 7-10 (Bayesian RFF; Chapter 10 numbers reproduce exactly with 1.0)
+  protocol_bandwidth_multiplier: 0.7071067811865476   # Chapters 5-6 (Tables 12, 14): s = median/sqrt(2); best of the 16 PDF numbers checked (see docs/RECOVERY_FROM_PDF.md)
   bandwidth_subsample: 1500
   bandwidth_seed: 1
 scales:

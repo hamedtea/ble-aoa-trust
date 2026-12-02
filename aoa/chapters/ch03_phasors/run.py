@@ -15,4 +15,4 @@ def figures(cfg):
     data/interim/pk.npz; only the histogram of the estimated omega is drawn (fig07c_cfo_hist.png)."""
     from . import fig_phasors
     fig_phasors.fig8(cfg)
-    fig_phasors.fig7c(cfg)
+    fig_phasors.fig7(cfg)
