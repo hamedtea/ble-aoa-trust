@@ -13,7 +13,7 @@ CHAPTERS = {
     "ch05_estimators":  dict(requires=["ch03_phasors", "ch04_model"],            stub=False),
     "ch06_protocols":   dict(requires=["ch05_estimators"],                       stub=False),
     "ch07_uncertainty": dict(requires=["ch05_estimators", "ch06_protocols"],     stub=False),
-    "ch08_weighting":   dict(requires=["ch05_estimators", "ch07_uncertainty"],   stub=True),
+    "ch08_weighting":   dict(requires=["ch05_estimators", "ch07_uncertainty"],   stub=False),
     "ch09_position":    dict(requires=["ch07_uncertainty", "ch08_weighting"],    stub=False),
     "ch10_trust":       dict(requires=["ch06_protocols", "ch07_uncertainty", "ch09_position"], stub=False),
 }

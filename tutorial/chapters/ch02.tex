@@ -1,0 +1,109 @@
+\section{Geometry: frames and the true angles}
+This chapter defines the room and board coordinate frames and derives the true azimuth and elevation of every tag position, the reference against which all estimators are scored.
+
+\subsection{The room frame}
+The room frame has its origin on the floor under anchor .103, $+x$ pointing north, $+y$ west and $+z$ up. The four anchors hang on the ceiling at $z_a=2.6\,$m with their boresight pointing straight down:
+\[ .102:(1.763,0),\quad .103:(0,0),\quad .104:(0,1.763),\quad .106:(1.763,1.763)\,\text{m}.\]
+\begin{pitbox}[Pitfall]
+The labels .102, .103, .104, .106 and the tag positions $(x,y)\in\{0,1,2\}$ are \emph{nominal} integer grid coordinates. The true positions are shifted: a tag at nominal $(x,y)$ is at $(x+\delta_x(x),\,y+\delta_y(y))$ with $\delta=(0,-0.161,-0.237)\,$m in both $x$ and $y$ (Section~1.4). This correction is applied in every computation that follows (reference angles, position errors, plane inversion). The same physical shift applies to the anchors, so the anchors are at their shifted coordinates, e.g.\ .102 at $(1.763,0)$ and .104 at $(0,1.763)\,$m. Because $\delta$ depends on the grid coordinate this is not a common translation of the whole set-up: the reference angles differ from the nominal ones (anchor .102 and tag $(0,0)$: $34.1^\circ$ instead of $37.6^\circ$).
+\end{pitbox}
+The tag lies on the floor ($z_t=0$), so the vertical drop is $h=2.6\,$m. The anchor is mounted with the board's upper edge pointing east; the axes of the board frame $B$ map to the room as $x_B=-z_W$ (boresight, downward), $y_B=+x_W$, $z_B=-y_W$. The yaw was found by scanning four rotations against the u-blox angle (median difference $12.5^\circ$ for the chosen one against $30$--$41^\circ$ for the others).
+
+\subsection{Azimuth and elevation}
+Both angles are measured at the anchor, from the boresight. For a unit vector $\bm u$ from the board to the tag in the board frame,
+\[ \mathrm{az}=\operatorname{atan2}(-u_y,u_x),\qquad \mathrm{el}=\arcsin(u_z),\]
+and conversely the direction cosines used by all estimators are
+\[ y_B=-\cos(\mathrm{el})\sin(\mathrm{az}),\qquad z_B=\sin(\mathrm{el}),\qquad x_B=\sqrt{1-y_B^2-z_B^2}.\]
+With the geometry above, the true (reference) angles follow in closed form from the tag and anchor positions ($\Delta x=x_a-x_t$, $\Delta y=y_a-y_t$, $L=\sqrt{\Delta x^2+\Delta y^2+h^2}$):
+\begin{equation}\mathrm{az}_{\mathrm{geo}}=\operatorname{atan2}(\Delta x,h),\qquad \mathrm{el}_{\mathrm{geo}}=\arcsin(\Delta y/L).\tag{2}\end{equation}
+A tag directly below an anchor reads $(0^\circ,0^\circ)$; the azimuth is positive when the tag is south of the anchor and the elevation is positive when the tag is east of it. These are \emph{tilt angles from the vertical}, not compass bearing and height.
+
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{fig2.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 2:} Worked example: anchor .102 at $(1.763,0)$ and the tag at $(0,0)$. The tag is $\Delta x=1.763\,$m south of the anchor, so $\mathrm{az}=\operatorname{atan2}(1.763,2.6)=34.1^\circ$, and it has the same $y$, so $\mathrm{el}=\arcsin(0)=0^\circ$.\end{minipage}
+\end{figure}
+
+\subsection{Position correction and a sanity check}
+Only the \emph{relative} tag--anchor vector enters the angles, but because the shift depends on the grid coordinate, tag and anchor shifts do not cancel, so both must be applied. The u-blox LOS median error falls from $10.4^\circ$ (anchors nominal) to $7.0^\circ$ with the shifted anchors, and an offset scan from 0 to 2 times the shift (applied to tags and anchors) shows that the LOS error of the estimators falls from the nominal to the corrected positions and then flattens (MUSIC: $11.5^\circ\to9.9^\circ$), which supports the correction. The same geometry also gives a check of the whole chain: the u-blox angles of the LOS packets agree with Eq.~(2), and they degrade strongly on NLOS, which confirms that the blocker-based LOS/NLOS label is right.
+
+\PB
+\begin{checkbox}[Check yourself]
+Where is a tag with $\mathrm{az}=0^\circ$, $\mathrm{el}>0^\circ$ for anchor .106 at $(1.763,1.763)$? Which way does the ray tilt in the $y$--$z$ plane?
+\end{checkbox}
+\begin{idea}[Full analysis from the report]
+The following subsections reproduce the corresponding part of the analysis report unchanged: all derivations, tables, figures and references. The tutorial text above gives the idea and the reading guide; the material below gives the complete evidence.
+\end{idea}
+
+\subsection{Coordinate frames and geometric reference}
+The following parts give the full derivation of the frames, the mounting, the closed-form reference angles and their check against the u-blox angles.
+
+\subsubsection{Room frame}
+The room frame $W$ has its origin on the floor under anchor .103, $+x$ pointing north, $+y$ pointing west and $+z$ up. The four anchors are on the ceiling at height $z_a=2.6\,$m:
+\begin{equation}.102:(1.763,0),\quad .103:(0,0),\quad .104:(0,1.763),\quad .106:(1.763,1.763)\ \text{m},\tag{3}\end{equation}
+i.e.\ the nominal grid points $0,1,2$ shifted by $\delta$ as for the tags (Section~1.4). The tag is on the floor ($z_t=0$), so the vertical separation is $h=z_a-z_t=2.6\,$m (Figure~3).
+
+\begin{figure}[H]\centering\includegraphics{fig3.pdf}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 3:} Room frame (top view). The anchors hang on the ceiling at $z=2.6\,$m with the boresight pointing down and the board's upper edge pointing east. Plot axes are drawn with $+x$ up.\end{minipage}
+\end{figure}
+
+\textbf{Anchors and geometric reference of all positions.} The anchors are identified in the data by the last part of their IP address (the column \texttt{ap\_ip}: 2, 3, 4, 6, written .102, .103, .104, .106) and by a hardware id (\texttt{a\_id}): .102 = \texttt{20BA3694D7B3}, .103 = \texttt{20BA3694D8C5}, .104 = \texttt{20BA3694D903}, .106 = \texttt{20BA3694D8D5}. Table~1 lists every (tag position, anchor) pair in the data with its corrected position, the geometric azimuth and elevation of Eq.~(7) below, the 3D distance and the packet counts. The azimuth and elevation in the table agree with the values stored with the packets to within $0.01^\circ$.
+
+\PB
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 1:} Geometric reference of every tag position and anchor in the data: grid index $(x,y)$ and corrected tag position $(x_{\mathrm{tr}},y_{\mathrm{tr}})$ on the floor (actual coordinates in metres), anchor (IP suffix and corrected position, height $2.6\,$m), azimuth and elevation from Eq.~(2), 3D distance $L$ and the number of LOS and NLOS packets. Angles in degrees, lengths in metres. The geometric angle is the same for all packets of a (position, anchor) pair; at tag $(0.839,1.763)$ the anchor .104 has LOS data only and .106 has only 29 NLOS packets.\end{minipage}\par\smallskip
+\footnotesize
+\begin{tabular}{lrrcrrrrrr}\toprule
+Tag $(x,y)$ & $x_{\mathrm{tr}}$ & $y_{\mathrm{tr}}$ & Anchor & $(x_a,y_a)$ & $\mathrm{az}_{\mathrm{geo}}$ & $\mathrm{el}_{\mathrm{geo}}$ & $L$ & LOS & NLOS\\\midrule
+$(0,0)$ & 0.000 & 0.000 & .102 & $(1.763,0.000)$ & 34.1 & 0.0 & 3.14 & 325 & 308\\
+ & 0.000 & 0.000 & .103 & $(0.000,0.000)$ & 0.0 & 0.0 & 2.60 & 315 & 350\\
+$(0,1)$ & 0.000 & 0.839 & .103 & $(0.000,0.000)$ & 0.0 & $-17.9$ & 2.73 & 320 & 329\\
+$(0,2)$ & 0.000 & 1.763 & .103 & $(0.000,0.000)$ & 0.0 & $-34.1$ & 3.14 & 326 & 335\\
+ & 0.000 & 1.763 & .104 & $(0.000,1.763)$ & 0.0 & 0.0 & 2.60 & 78 & 72\\
+$(1,0)$ & 0.839 & 0.000 & .102 & $(1.763,0.000)$ & 19.6 & 0.0 & 2.76 & 305 & 366\\
+$(1,2)$ & 0.839 & 1.763 & .104 & $(0.000,1.763)$ & $-17.9$ & 0.0 & 2.73 & 286 & 0\\
+ & 0.839 & 1.763 & .106 & $(1.763,1.763)$ & 19.6 & 0.0 & 2.76 & 0 & 29\\
+$(2,0)$ & 1.763 & 0.000 & .102 & $(1.763,0.000)$ & 0.0 & 0.0 & 2.60 & 366 & 356\\
+ & 1.763 & 0.000 & .106 & $(1.763,1.763)$ & 0.0 & 34.1 & 3.14 & 313 & 323\\
+$(2,1)$ & 1.763 & 0.839 & .106 & $(1.763,1.763)$ & 0.0 & 19.6 & 2.76 & 370 & 283\\
+$(2,2)$ & 1.763 & 1.763 & .104 & $(0.000,1.763)$ & $-34.1$ & 0.0 & 3.14 & 317 & 312\\
+ & 1.763 & 1.763 & .106 & $(1.763,1.763)$ & 0.0 & 0.0 & 2.60 & 356 & 347\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{u-blox board frame and angle definitions}
+The u-blox board frame $B$ has $x_B$ along the boresight (outward normal), $z_B$ along the board's upper edge and $y_B$ completing a right-handed frame. For a unit vector $\bm u=(u_x,u_y,u_z)$ from the board toward the tag, expressed in $B$, the u-blox angles are
+\begin{equation}\mathrm{az}=\operatorname{atan2}(-u_y,\,u_x),\qquad \mathrm{el}=\arcsin(u_z),\tag{4}\end{equation}
+i.e.\ azimuth is positive from $+x_B$ toward $-y_B$ and elevation is positive from $+x_B$ toward $+z_B$. Conversely the direction cosines are
+\begin{equation}y_B=-\cos(\mathrm{el})\sin(\mathrm{az}),\qquad z_B=\sin(\mathrm{el}),\qquad x_B=\sqrt{1-y_B^2-z_B^2}.\tag{5}\end{equation}
+
+\begin{figure}[H]\centering\includegraphics{fig4.pdf}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 4:} Board frame $B$ and angle definitions. (a) Front view of the ANT-B10 board (looking from the tag side onto the antenna side): $y_B$ to the right, $z_B$ up, boresight $x_B$ out of the page; elements $A_1,\dots,A_8$ run clockwise from the top-left corner and $A_1$ is the phase reference (offsets $d_y,d_z$ of Section~3.1). (b) view along $z_B$ and (c) view along $y_B$: a board hanging on the ceiling looks down along $+x_B$; the tag direction is the unit vector $\bm u=(x_B,y_B,z_B)$. Azimuth is its angle from $+x_B$ in the $x_By_B$ plane, counted towards $-y_B$; elevation is its angle from $+x_B$ towards $+z_B$. The direction cosines are $y_B=-\cos\mathrm{el}\sin\mathrm{az}$ and $z_B=\sin\mathrm{el}$, the quantities regressed by RBF and RFF (note: here $x_B,y_B,z_B$ denote the components of the unit vector, not the axes' names).\end{minipage}
+\end{figure}
+
+\PB
+\subsubsection{Mounting and the room-to-board mapping}
+All boards hang on the ceiling with the boresight pointing straight down. The yaw was determined by a scan against the u-blox \texttt{est\_raw} (median 2D difference per yaw, room\_3000: $0^\circ$: 37.6, $90^\circ$: 41.2, $180^\circ$: 30.7, $270^\circ$: 12.3), and confirmed to be $\theta=270^\circ$, i.e.\ the board's upper edge points east ($-y_W$). The axes then map as
+\begin{equation}x_B=-z_W,\qquad y_B=+x_W,\qquad z_B=-y_W.\tag{6}\end{equation}
+
+\subsubsection{Closed-form reference angles}
+With $\Delta x=x_a-x_t$, $\Delta y=y_a-y_t$ and $L=\sqrt{\Delta x^2+\Delta y^2+h^2}$,
+\begin{equation}\fbox{$\displaystyle\mathrm{az}_{\mathrm{geo}}=\operatorname{atan2}(x_a-x_t,\,h),\qquad \mathrm{el}_{\mathrm{geo}}=\arcsin\!\Big(\frac{y_a-y_t}{L}\Big)$}\tag{7}\end{equation}
+A tag directly below an anchor reads $(0^\circ,0^\circ)$; azimuth is positive when the tag is south of the anchor, elevation is positive when the tag is east of it. Equation~(7) is the ground truth against which every estimator is scored; the corresponding direction cosines $\bm t=(y_B,z_B)^\top$ follow from~(5).
+
+\subsubsection{Check of the translation against the u-blox angles}
+The translation was checked against the u-blox \texttt{est\_raw} of room\_3000: the median 2D difference is $7.1^\circ$ for LOS and $26.6^\circ$ for NLOS; the held-out room\_7000 gives $7.2^\circ$ and $26.9^\circ$. The coordinate translation therefore works. Table~2 and Figures~5 and~6 compare the u-blox angles with the geometry.
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 2:} u-blox angle error against the geometric reference (degrees).\end{minipage}\par\smallskip
+\small\begin{tabular}{lcccc}\toprule
+Subset & Azimuth median & Elevation median & 2D median & 2D 90th percentile\\\midrule
+LOS, \texttt{est\_raw} & 4.4 & 3.7 & 7.1 & 18.2\\
+LOS, filtered \texttt{est} & 3.9 & 2.1 & 5.4 & 12.0\\
+NLOS, \texttt{est\_raw} & 16.4 & 12.1 & 26.8 & 78.1\\
+NLOS, filtered \texttt{est} & 13.0 & 8.0 & 21.0 & 53.7\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\textwidth]{fig5.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 5:} u-blox angle error (u-blox minus geometry) per tag position and anchor, azimuth (top) and elevation (bottom), LOS (left) and NLOS (right).\end{minipage}\par\bigskip
+\includegraphics[width=\textwidth]{fig6.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 6:} u-blox \texttt{est\_raw} against the geometric angle (azimuth, elevation) and CDF of the 2D angular error. The u-blox estimator degrades strongly on NLOS, which confirms that the blocker-based LOS/NLOS labelling is correct.\end{minipage}
+\end{figure}

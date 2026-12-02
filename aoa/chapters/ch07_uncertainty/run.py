@@ -43,4 +43,7 @@ def run(cfg, protocols=None):
 
 def figures(cfg):
     from .fig_calibration_ab import make
+    from . import tables_fig27
     make(cfg)
+    tables_fig27.table16(cfg)
+    tables_fig27.fig27(cfg)

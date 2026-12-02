@@ -1,0 +1,168 @@
+\PB
+\section{Uncertainty of the RFF estimator}
+\enlargethispage{6\baselineskip}\noindent\textbf{Goal.} Besides the angle, the RFF gives a \emph{standard deviation} $\sigma$ per packet. It is used to weight packets (Chapter 7), to compute a position radius and to build the flags (Chapter 10). Because the later chapters depend on it, this chapter builds it step by step, starting from the ridge solution of Eq.~(34): the Bayesian reading of that solution gives a variance for the direction cosines (Section 7.1), the delta method turns it into a variance of the angles (7.2), coverage tests whether it is honest (7.3), two recalibrations repair it (7.4), and Section 7.5 shows what it is used for.
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 15:} Parameters of Chapter 7.\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{5.1cm}p{10.2cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$\mathbf t=(y_B,z_B)^\top$ & target of the RFF: direction cosines of the arrival direction; $\hat{\mathbf t}$ is the prediction\\
+$x_B=\sqrt{1-y_B^2-z_B^2}$ & third direction cosine (unit vector $(x_B,y_B,z_B)$)\\
+$\boldsymbol\phi(\mathbf f)\in\mathbb R^D$, $\boldsymbol\phi_*$ & random Fourier feature vector of a packet, $D=1500$; $\boldsymbol\phi_*$ for a new packet\\
+$\Phi$ & stacked training features ($N_{\rm tr}\times D$, $N_{\rm tr}=6\,438$ training packets per fold)\\
+$\mathbf w$, $\hat{\mathbf w}$ & weights of one output; posterior mean $\hat{\mathbf w}=A^{-1}\Phi^\top\mathbf t$ (the ridge solution)\\
+$\alpha,\beta$ & prior precision of the weights; noise precision ($\beta^{-1}$ is the noise variance)\\
+$\lambda=\alpha/\beta$ & ridge penalty, $10^{-2}$ (fixed, not tuned)\\
+$A=\Phi^\top\Phi+\lambda I$ & scaled posterior precision matrix; the covariance of $\mathbf w$ is $\beta^{-1}A^{-1}$\\
+$s_j,\mathbf u_j$ & eigenvalues and orthonormal eigenvectors of $\Phi^\top\Phi$\\
+var$(t_*)$, $v$ & predictive variance of a cosine for a new packet, Eq.~(45); $v$ is its raw value\\
+$v^e=\beta^{-1}\boldsymbol\phi_*^\top A^{-1}\boldsymbol\phi_*$ & epistemic part of the variance (distance to the training features)\\
+$\mathbf g$, $J$, $\Sigma_t$ & map from cosines to angles (az, el), its Jacobian, covariance of the cosines ($\Sigma_t=v\,I$)\\
+$\sigma_{\rm az},\sigma_{\rm el},\sigma_{2D}$ & standard deviations of azimuth, elevation and of the 2D angle error, $\sigma_{2D}=\sqrt{\sigma_{\rm az}^2+\sigma_{\rm el}^2}$ (degrees)\\
+$\sigma_{\rm ax}=\sigma_{2D}/\sqrt2$ & per-axis standard deviation of the 2D error\\
+$z_{\rm az},z_{\rm el}$ & standardised errors (true error divided by $\sigma$)\\
+$p$, $q_p=-2\ln(1-p)$ & nominal confidence level (0.9) and $\chi^2_2$ quantile of the coverage region ($q_{0.9}=4.61$)\\
+$C(p)$, $n$ & coverage at level $p$; number of evaluated packets (3\,677 LOS, 3\,410 NLOS)\\
+$\mathbf r_i$, $\rho_i^2=\tfrac12(r_{i,y}^2+r_{i,z}^2)$ & residual of training packet $i$ from the inner leave-one-position-out loop and its mean square over the two outputs\\
+$N_{\rm in}$ & number of residuals of the inner loop (training packets of the fold)\\
+$\eta$, $v^A=\eta^2 v$ & global scale factor ($\eta^2=\frac1{N_{\rm in}}\sum_i\rho_i^2/v_i$, 3.5--3.8 in every fold) and calibrated variance A\\
+$v^B=\gamma\exp(\boldsymbol\theta^\top\boldsymbol\psi)$ & learned variance B; $\boldsymbol\psi=[1,\log v,\log v^e,\mathbf f]^\top$, $\boldsymbol\theta$ by ridge regression (penalty 10), $\gamma$ matches the mean\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{From the ridge solution to a variance per packet}
+\noindent\textbf{The point predictor.} Eq.~(34) gives, for one output (a direction cosine $y_B$ or $z_B$; the two are treated independently with the same $A$), the prediction $\hat t=\hat{\mathbf w}^\top\boldsymbol\phi(\mathbf f)$, where $\hat{\mathbf w}=A^{-1}\Phi^\top\mathbf t$ is one column of $\hat W$. The input $\mathbf f$ is the 28-dimensional phase vector of Eq.~(30): for the 7 antennas $A_2,\dots,A_8$ (relative to $A_1$) and the 2 polarizations, the cosine and sine of the calibrated phase, $7\times2\times2=28$ (the 64 IQ samples of a packet are first averaged to one complex value per antenna and polarization). It is mapped to the $D=1500$ random Fourier features $\boldsymbol\phi(\mathbf f)$ of Eq.~(32), which are drawn once and kept fixed; the model is non-linear in $\mathbf f$ but linear in the weights, so everything below needs only linear algebra.
+
+\noindent\textbf{The Bayesian reading.} Chapter 5 showed that $\hat{\mathbf w}$ is also the posterior mean of a Bayesian linear model with noise precision $\beta$ and prior precision $\alpha$, $\lambda=\alpha/\beta$, and that the weights have the posterior $\mathcal N(\hat{\mathbf w},\beta^{-1}A^{-1})$ (Eq.~(35)): the point predictor and the Bayesian model are the \emph{same}\par\PB\noindent
+estimator and the Bayesian view only adds a covariance. Its consequence for a new packet with feature vector $\boldsymbol\phi_*$ is the predictive variance of Eq.~(36), which we write with the two parts that are used from now on:
+\begin{equation}v=\operatorname{var}(t_*)=\underbrace{\beta^{-1}}_{\text{noise}}+\underbrace{\beta^{-1}\boldsymbol\phi_*^\top A^{-1}\boldsymbol\phi_*}_{v^e\ \text{(epistemic)}}.\tag{45}\end{equation}
+The first term is the measurement noise, the same everywhere. The second, $v^e$, grows when $\boldsymbol\phi_*$ points into a direction of feature space that the training packets hardly cover, i.e.\ when the packet is unlike the training data (uncertainty from lack of knowledge, not from noise). By the eigen form (41) and the bounds (42), $v$ lies between $\beta^{-1}$ (well covered) and about $(1+1/\lambda)\beta^{-1}=101\,\beta^{-1}$ (a direction that the training did not touch). We keep $v^e$ because it is an input of method B in Section 7.4.
+
+\noindent\textbf{Plug-in noise.} The noise variance is not inferred jointly with $\alpha$. It is set to the mean squared training residual over the two outputs,
+\begin{equation}\beta^{-1}=\frac1{2N_{\rm tr}}\sum_{i=1}^{N_{\rm tr}}\sum_{c\in\{y_B,z_B\}}\bigl(t_{i,c}-\boldsymbol\phi_i^\top\hat{\mathbf w}_c\bigr)^2,\tag{46}\end{equation}
+and $\lambda=10^{-2}$ is fixed, so $\alpha=\lambda\beta$ is implied rather than fitted (no evidence maximisation, in contrast to Bishop [1], \S3.5). This plug-in estimate is the reason for the overconfidence found in Section 7.3: the residuals of training packets are much smaller than the errors at unseen positions, so $\beta^{-1}$ and with it the whole variance are too small.
+
+\noindent\textbf{References.} Bayesian linear regression: Bishop [1], \S3.3, and Murphy [2], \S7.6; the same result is the Gaussian-process predictive variance with a finite-dimensional kernel, Rasmussen and Williams [3], \S2.1--2.2. Random Fourier features: Rahimi and Recht [4]; the median heuristic for the kernel width $s$ follows Gretton et al.\ [31].
+
+\subsection{From cosines to angles: the delta method}
+The model predicts the direction cosines $\mathbf t=(y_B,z_B)^\top$ with the variance $v$ of Eq.~(45), but the quantities of interest are the angles (az, el). (The opposite direction, from angles to cosines, is exact trigonometry, Eq.~(5), and needs no approximation.) The uncertainty is propagated through the non-linear map $\mathbf t\mapsto(\mathrm{az},\mathrm{el})$ with the \emph{delta method}: if $\mathbf g=\mathbf g(\mathbf t)$ is computed from a random vector $\mathbf t$ with mean $\hat{\mathbf t}$ and covariance $\Sigma_t$, a first-order Taylor expansion around $\hat{\mathbf t}$ gives
+\begin{equation}\operatorname{Cov}(\mathbf g)\approx J\,\Sigma_t\,J^\top,\qquad J=\left.\frac{\partial\mathbf g}{\partial\mathbf t}\right|_{\hat{\mathbf t}}.\tag{47}\end{equation}
+The result is a covariance matrix (variances on the diagonal, covariances off it), not a single variance. Here $\mathbf g=(\mathrm{az},\mathrm{el})$ with $\mathrm{az}=\mathrm{atan2}(-y_B,x_B)$, $\mathrm{el}=\arcsin z_B$ and $x_B=\sqrt{1-y_B^2-z_B^2}$, and the two cosines are treated as independent with the same variance, $\Sigma_t=v\,I$ (Eq.~(45)). The covariance between az and el is dropped, and the diagonal gives
+\begin{equation}\sigma_{\rm az}=\sqrt v\,\|J_{\rm az,\cdot}\|,\qquad\sigma_{\rm el}=\sqrt v\,\|J_{\rm el,\cdot}\|,\qquad\sigma_{2D}=\sqrt{\sigma_{\rm az}^2+\sigma_{\rm el}^2}.\tag{48}\end{equation}
+In the code $J$ is evaluated by central differences at the predicted direction; analytically
+\begin{equation}\frac{\partial\mathrm{el}}{\partial z_B}=\frac1{\sqrt{1-z_B^2}},\quad\frac{\partial\mathrm{el}}{\partial y_B}=0,\quad\frac{\partial\mathrm{az}}{\partial y_B}=-\frac1{x_B},\quad\frac{\partial\mathrm{az}}{\partial z_B}=-\frac{y_Bz_B}{x_B\,(1-z_B^2)}.\tag{49}\end{equation}
+The same rule is used in Section 9.2, where the input is the angle error with $\Sigma=\mathrm{diag}(\sigma_{\rm az}^2,\sigma_{\rm el}^2)$ and the output the floor point $(x,y)$. The map is smooth and known in closed form, and the raw\par\PB\noindent
+$\sigma$ is only about 6--8$^\circ$, so the first-order result is accurate for the raw variance; the independence and equal variance of the two cosines are assumptions that were not tested. The box below proves Eqs.~(47)--(49) and shows where they fail: at steep angles and after recalibration, when $\sigma$ is 20--30$^\circ$. For this reason the angle uncertainty is never trusted as computed; its coverage is measured against the true angles (Section 7.3).
+
+\begin{proofbox}[Why the delta method works (Eqs. (47)--(49))]
+\textbf{Setting.} The model gives the direction cosines $\mathbf t=(y_B,z_B)^\top$ with predictive mean $\hat{\mathbf t}$ and covariance $\Sigma_t=\mathrm{var}\cdot I$ (Eq.~(45): the same variance for both outputs, no correlation between them). The angles are a smooth function of the cosines, $\mathbf g(\mathbf t)=(\mathrm{az},\mathrm{el})^\top$. The question is which covariance the angles inherit.\\
+\textbf{Step 1: linearise.} Expand $\mathbf g$ around the predicted point $\hat{\mathbf t}$ (first-order Taylor series), with the $2\times2$ Jacobian $J=\partial\mathbf g/\partial\mathbf t$ evaluated at $\hat{\mathbf t}$:
+\[\mathbf g(\mathbf t)\approx\mathbf g(\hat{\mathbf t})+J\,(\mathbf t-\hat{\mathbf t}).\]
+For a small spread of $\mathbf t$ around $\hat{\mathbf t}$ the map is almost a straight line, and the first-order term dominates.\\
+\textbf{Step 2: covariance of a linear map.} The mean of $\mathbf g(\mathbf t)$ is $\mathbf g(\hat{\mathbf t})$ to first order, because $\mathrm E[\mathbf t-\hat{\mathbf t}]=0$. The covariance is
+\[\operatorname{Cov}(\mathbf g)=\mathrm E\bigl[J(\mathbf t-\hat{\mathbf t})(\mathbf t-\hat{\mathbf t})^\top J^\top\bigr]=J\,\mathrm E\bigl[(\mathbf t-\hat{\mathbf t})(\mathbf t-\hat{\mathbf t})^\top\bigr]J^\top=J\,\Sigma_t\,J^\top,\]
+since $J$ is a constant matrix and can be taken out of the expectation. This is Eq.~(47). A linear function of a Gaussian vector is Gaussian, so the angles are approximately $\mathcal N\bigl(\mathbf g(\hat{\mathbf t}),J\Sigma_tJ^\top\bigr)$.\\
+\textbf{Step 3: insert} $\Sigma_t=\mathrm{var}\cdot I$. Then $\operatorname{Cov}(\mathbf g)=\mathrm{var}\,JJ^\top$. Its diagonal entries are the squared row norms of $J$ (Eq.~(48)): with rows $J_{\rm az,\cdot}$ and $J_{\rm el,\cdot}$,
+\[\sigma_{\rm az}^2=\mathrm{var}\,\|J_{\rm az,\cdot}\|^2,\qquad\sigma_{\rm el}^2=\mathrm{var}\,\|J_{\rm el,\cdot}\|^2,\qquad\sigma_{2D}=\sqrt{\sigma_{\rm az}^2+\sigma_{\rm el}^2},\]
+the last being the root of the trace of $\operatorname{Cov}(\mathbf g)$. The off-diagonal entry, $\mathrm{var}\,(J_{{\rm az},y}J_{{\rm el},y}+J_{{\rm az},z}J_{{\rm el},z})=-\mathrm{var}\,y_Bz_B/[x_B(1-z_B^2)^{3/2}]$, is the covariance between az and el; it is small near the boresight ($y_B,z_B\approx0$) and is dropped.\\
+\textbf{Step 4: the Jacobian.} With the unit vector $(x_B,y_B,z_B)$, $x_B=\sqrt{1-y_B^2-z_B^2}$, we have $\mathrm{el}=\arcsin z_B$ and $\mathrm{az}=\mathrm{atan2}(-y_B,x_B)$. The elevation depends on $z_B$ only: $\partial\mathrm{el}/\partial z_B=1/\sqrt{1-z_B^2}$ and $\partial\mathrm{el}/\partial y_B=0$. For the azimuth put $u=-y_B/x_B$, so $\mathrm{az}=\arctan u$ and $\partial\mathrm{az}=\partial u/(1+u^2)$ with $1+u^2=(1-z_B^2)/x_B^2$. Using $\partial x_B/\partial y_B=-y_B/x_B$,
+\[\begin{aligned}\frac{\partial u}{\partial y_B}&=-\frac1{x_B}-\frac{y_B^2}{x_B^3}=-\frac{1-z_B^2}{x_B^3}&&\Rightarrow\ \frac{\partial\mathrm{az}}{\partial y_B}=-\frac1{x_B},\\
+\frac{\partial u}{\partial z_B}&=-\frac{y_Bz_B}{x_B^3}&&\Rightarrow\ \frac{\partial\mathrm{az}}{\partial z_B}=-\frac{y_Bz_B}{x_B(1-z_B^2)}.\end{aligned}\]
+These are the derivatives of Eq.~(49). Check: in the horizontal plane ($z_B=0$) $\partial\mathrm{az}/\partial y_B=-1/\cos\mathrm{az}$, i.e.\ one unit of cosine is $57.3^\circ$ at boresight and $57.3^\circ/\cos30^\circ=66^\circ$, $115^\circ$, $221^\circ$ at $30^\circ,60^\circ,75^\circ$.\\
+\textbf{Step 5: why it is only first order.} The neglected term is $\tfrac12(\mathbf t-\hat{\mathbf t})^\top H(\mathbf t-\hat{\mathbf t})$ with the second derivatives $H$ of $\mathbf g$. It is small compared with the linear term only if the spread $\sqrt{\mathrm{var}}$ is small compared with the distance over which $J$ changes. Since $J$ contains $1/x_B$, it changes quickly towards $x_B\to0$ ($\pm90^\circ$), and the approximation fails there and for large $\sigma$ (after recalibration, 20--30$^\circ$). Hence the delta method gives the \emph{shape} of the angle uncertainty (larger at steep angles) and the coverage check fixes its \emph{scale}.
+\end{proofbox}
+
+\PB\noindent
+\textbf{References.} The delta method and first-order error propagation: Casella and Berger [5] (\S5.5.4) and van der Vaart [6] (Chapter 3); the matrix form (47) is the law of propagation of uncertainty of the GUM, JCGM 100:2008 [7] (\S5.1.2 and Annex F).
+
+\subsection{Coverage: is the uncertainty honest?}
+\begin{idea}[What coverage means]
+\textbf{Definition.} For packet $i$ the estimator gives an angle $(\widehat{\mathrm{az}}_i,\widehat{\mathrm{el}}_i)$ and standard deviations $\sigma_{\mathrm{az},i},\sigma_{\mathrm{el},i}$ (Eq.~(48)). With the true angles $(\mathrm{az}_i,\mathrm{el}_i)$ of the geometry, the \emph{standardised errors} are
+\[z_{\mathrm{az},i}=\frac{\mathrm{az}_i-\widehat{\mathrm{az}}_i}{\sigma_{\mathrm{az},i}},\qquad z_{\mathrm{el},i}=\frac{\mathrm{el}_i-\widehat{\mathrm{el}}_i}{\sigma_{\mathrm{el},i}}.\]
+The model's own $p$-region is the ellipse $z_{\rm az}^2+z_{\rm el}^2\le q_p$ around the estimate. Packet $i$ is \emph{covered} at level $p$ if the true angle lies inside it, and the coverage is the share of covered packets among the $n$ packets of positions that were not in training (LOPO):
+\begin{equation}c_i(p)=\mathbf 1\{z_{\mathrm{az},i}^2+z_{\mathrm{el},i}^2\le q_p\},\qquad C(p)=\frac1n\sum_{i=1}^n c_i(p),\tag{50}\end{equation}
+\begin{equation}q_p=-2\ln(1-p)\qquad(q_{0.9}=4.61).\tag{51}\end{equation}
+Here $n$ is the number of evaluated packets, i.e.\ all packets of held-out positions (3\,677 LOS, 3\,410 NLOS, 7\,087 in total).\\
+\textbf{Calibrated} means $C(p)\approx p$ for every $p$ (the calibration curve $C$ against $p$ lies on the diagonal, Figure 27): a 90\% region should contain the truth in 90\% of the packets. $C(p)<p$ means the regions are too small, the estimator is \emph{overconfident}; $C(p)>p$ means \emph{underconfident}. The same is seen in the spread of the standardised errors: $\mathrm{std}(z)\approx1$ if calibrated, $>1$ if overconfident.\\
+\textbf{Why $q_p=-2\ln(1-p)$.} If the errors are independent and Gaussian with the claimed $\sigma$, then $z_{\rm az},z_{\rm el}\sim\mathcal N(0,1)$ and $z_{\rm az}^2+z_{\rm el}^2\sim\chi^2_2$, whose CDF is $1-e^{-q/2}$. Setting $1-e^{-q/2}=p$ gives $q_p$. For $p=0.9$ the semi-axes of the region are $\sqrt{q_p}\,\sigma=2.15\,\sigma$; on a single axis, $P(|z|\le1.645)=0.90$ gives the interval $\pm1.645\,\sigma$.
+\end{idea}
+\noindent\textbf{The raw $\sigma$ is overconfident.} The raw $\sigma_{2D}$ has medians $6.5^\circ$ (LOS) and $7.6^\circ$ (NLOS), while the actual median errors at unseen positions are $16.8^\circ$ and $23.0^\circ$. Only about 21\% of the packets (0.25 LOS, 0.18 NLOS) fall inside the nominal 90\% region: the raw $\sigma$ is about 3.5--3.8 times too small. It is still useful as a \emph{ranking}: it correlates with the error (Spearman 0.55) and separates NLOS from LOS (AUROC 0.76). So the raw variance has the right shape but the wrong scale. The causes are: (a) $\beta^{-1}$ comes from training residuals (Eq.~(46)), which are far smaller than out-of-position errors; (b) the epistemic term measures distance in phase-feature space (wide kernel, weak prior), not in angle; (c) NLOS errors are position-dependent biases, not independent Gaussian noise; (d) packets of one position are strongly correlated, so the effective sample size is small.
+
+\begin{idea}[Spearman correlation and AUROC]
+Both measure only the \emph{ordering} of $\sigma$, not its scale; this is why they are used for the raw $\sigma$, whose scale is wrong. A single global rescaling of $\sigma$ (method A) does not change either of them within a fold.\\
+\textbf{Spearman rank correlation} $\rho_s$ (between $\sigma_{2D}$ and the actual 2D error of each packet). Replace the values by their ranks, $a_i=\mathrm{rank}(\sigma_{2D,i})$ and $b_i=\mathrm{rank}(e_i)$, and take the ordinary\par\PB
+\noindent correlation of the ranks. Without ties, with $d_i=a_i-b_i$,
+\[\rho_s=\operatorname{corr}(a,b)=1-\frac{6\sum_id_i^2}{n(n^2-1)}\in[-1,1].\]
+$\rho_s=1$: the larger $\sigma$, the larger the error, without exception; $\rho_s=0$: $\sigma$ says nothing about the error; $\rho_s<0$: reversed. Only the monotone relation counts, so it does not matter that $\sigma$ is in the wrong units. $\rho_s=0.55$ is a moderate association with much scatter.\\
+\textbf{AUROC} (area under the ROC curve) of a score for separating two classes; here the score is $\sigma_{2D}$ and the positive class is NLOS. Sweeping a threshold $\vartheta$ gives the true-positive rate $P(\sigma>\vartheta\mid\mathrm{NLOS})$ against the false-positive rate $P(\sigma>\vartheta\mid\mathrm{LOS})$; the area under this curve equals
+\[\mathrm{AUROC}=P(\sigma_{\rm NLOS}>\sigma_{\rm LOS})+\tfrac12P(\sigma_{\rm NLOS}=\sigma_{\rm LOS}),\]
+the probability that a randomly chosen NLOS packet has a larger $\sigma$ than a randomly chosen LOS packet. 0.5 is chance, 1 is perfect separation, below 0.5 is reversed. AUROC $=0.76$ means that in 76\% of such pairs the NLOS packet has the larger $\sigma$. It does not depend on a threshold.\\
+\textbf{Caution.} Neither number says whether the $\sigma$ values are the right size (that is coverage, Eq.~(50)), and packets of one position are strongly correlated, so both are less certain than the number of packets suggests.
+\end{idea}
+
+\subsection{Recalibration: methods A and B}
+Both methods learn the missing scale from data that the model has not seen. Inside every outer LOPO fold, an inner leave-one-position-out loop over the remaining seven positions gives, for every training packet $i$, a residual $\mathbf r_i=\hat{\mathbf t}_i-\mathbf t_i$ produced by a model that had not seen the position of $i$ (calibration redone inside the inner fold), together with its raw variance $v_i$ and epistemic variance $v_i^e$. Its mean square over the two outputs is
+\begin{equation}\rho_i^2=\tfrac12\bigl(r_{i,y}^2+r_{i,z}^2\bigr).\tag{52}\end{equation}
+\textbf{A: global scale.} One number $\eta$ per fold makes the claimed variance match the observed one on average,
+\begin{equation}\eta^2=\frac1{N_{\rm in}}\sum_i\frac{\rho_i^2}{v_i},\qquad v^A=\eta^2\,v,\tag{53}\end{equation}
+which forces $\mathrm E[z^2]\approx1$. $\eta$ is 3.5--3.8 in every fold, so the overconfidence is systematic.\\
+\textbf{B: learned variance.} The log of the observed squared residual is regressed on the raw variance, its epistemic part and the phase features, with $\boldsymbol\psi=[1,\log v,\log v^e,\mathbf f]^\top$:
+\begin{equation}\log\hat\rho^2=\boldsymbol\theta^\top\boldsymbol\psi\quad(\boldsymbol\theta\ \text{by ridge regression, penalty 10}),\tag{54}\end{equation}
+\begin{equation}v^B=\gamma\,\exp\bigl(\boldsymbol\theta^\top\boldsymbol\psi\bigr),\qquad\gamma=\frac{\sum_i\rho_i^2}{\sum_i\exp(\boldsymbol\theta^\top\boldsymbol\psi_i)},\tag{55}\end{equation}
+where $\gamma$ restores the mean after the logarithm.\\
+\textbf{Back to angles.} The calibrated variance is used for the outer fold exactly like the raw one. Because $\Sigma_t=v\,I$ is scaled as a whole, all angle standard deviations scale by the same factor,
+\begin{equation}\sigma^\bullet_{\rm az}=\sqrt{v^\bullet/v}\;\sigma_{\rm az},\qquad\sigma^\bullet_{\rm el}=\sqrt{v^\bullet/v}\;\sigma_{\rm el},\qquad\bullet\in\{A,B\},\tag{56}\end{equation}
+and for method A simply $\sigma^A=\eta\,\sigma$. A two-dimensional error with independent axes of standard deviation $\sigma_{\rm ax}=\sigma_{2D}/\sqrt2$ is Rayleigh distributed, so its 90\% radius is
+\begin{equation}r_{90}=\sqrt{2\ln10}\;\sigma_{\rm ax}\approx1.52\,\sigma_{2D}.\tag{57}\end{equation}
+
+\PB
+\begin{proofbox}[Why $\sigma_{\rm ax}=\sigma_{2D}/\sqrt2$, and why the 2D error is Rayleigh]
+\textbf{Step 1: the per-axis standard deviation.} The 2D error is the vector $\mathbf e=(e_{\rm az},e_{\rm el})$ and $\sigma_{2D}^2=\sigma_{\rm az}^2+\sigma_{\rm el}^2$ (Eq.~(48)) is its total variance. If both axes have the same standard deviation $\sigma_{\rm ax}$, then $\sigma_{2D}^2=2\sigma_{\rm ax}^2$, i.e.\ $\sigma_{\rm ax}=\sigma_{2D}/\sqrt2$.\\
+\textbf{Step 2: the distribution of the radius.} Let $e_{\rm az},e_{\rm el}$ be independent $\mathcal N(0,\sigma_{\rm ax}^2)$ and $r=\sqrt{e_{\rm az}^2+e_{\rm el}^2}$. Then $(e_{\rm az}/\sigma_{\rm ax})^2+(e_{\rm el}/\sigma_{\rm ax})^2\sim\chi^2_2$ (the same fact as in Section 7.3), whose CDF is $1-e^{-x/2}$. Hence
+\[P(r\le\rho)=1-\exp\Bigl(-\frac{\rho^2}{2\sigma_{\rm ax}^2}\Bigr),\qquad f(r)=\frac r{\sigma_{\rm ax}^2}\,e^{-r^2/(2\sigma_{\rm ax}^2)}\quad(r\ge0),\]
+which is the Rayleigh distribution with scale $\sigma_{\rm ax}$ (the density follows by differentiating the CDF).\\
+\textbf{Step 3: the 90\% radius.} Setting $P(r\le\rho)=0.9$ gives $\rho^2=2\sigma_{\rm ax}^2\ln10$, so $\rho=\sqrt{2\ln10}\,\sigma_{\rm ax}=2.146\,\sigma_{\rm ax}=1.52\,\sigma_{2D}$, which is Eq.~(57). It is the same number as $\sqrt{q_{0.9}}$ with $q_{0.9}=4.61=2\ln10$ in Eq.~(51).\\
+\textbf{Assumptions.} Equal axes ($\sigma_{\rm az}\approx\sigma_{\rm el}$), independence and zero mean (no bias). The code's $\sigma_{\rm az}$ and $\sigma_{\rm el}$ differ at steep angles and NLOS errors are biases, so the radius is an approximation; this is again why coverage is measured on the true errors.
+\end{proofbox}
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 16:} Raw variance, global scale A and learned variance B, measured at unseen positions (LOPO).\end{minipage}\par\smallskip
+\small
+\begin{tabular}{lccc}\toprule
+ & raw $\sigma$ & A: global scale & B: learned\\\midrule
+median $\sigma_{2D}$, LOS / NLOS ($^\circ$) & 6.5 / 7.6 & 23.7 / 27.5 & 18.1 / 26.2\\
+$C(0.9)$, LOS / NLOS / overall & 0.25 / 0.18 / 0.21 & 0.95 / 0.91 / 0.93 & 0.84 / 0.86 / 0.85\\
+std($z_{\rm az}$), std($z_{\rm el}$) (LOS) & 3.05, 3.14 & 0.84, 0.88 & 1.14, 1.13\\
+$C(0.9)$ per held-out position & -- & 0.81--1.00 & 0.63--0.97\\
+AUROC (NLOS vs.\ LOS) & 0.76 & 0.75 & 0.73\\\bottomrule
+\end{tabular}
+\end{table}
+After rescaling, the claimed regions contain the truth for 93\% of the packets (A) instead of 21\%; for A the per-axis 90\% interval $\pm1.645\,\sigma$ is about $\pm30^\circ$ in azimuth and in elevation. A is simple, stable across folds and best calibrated. B has the same likelihood, is slightly overconfident and ranks errors a little worse: A keeps the ranking of the Bayesian variance and only rescales it, whereas B can re-rank packets using $v^e$ and the phase features, but this does not pay off. Neither version improves the NLOS/LOS AUROC. Use A when weights or error bars in degrees are needed; the raw variance is enough for ranking only.
+
+\noindent\textbf{Two cautions.} (i) Coverage compares $\sigma$ with the true error; a large $\sigma$ everywhere is perfectly calibrated and useless, so it must be read together with the size of $\sigma$ and the ranking quality (AUROC). (ii) Packets of one position are strongly correlated, so the effective sample size is closer to the number of positions than to $n$; this is why the per-position coverage in the table varies so much.
+
+Figure 27 (next page) gathers these checks in one place for the raw variance, A and B: reliability curves for all packets and by channel, coverage per held-out position, median error against predicted $\sigma_{2D}$, the risk--coverage curve and the distribution of $\sigma_{2D}$. Each panel is explained below the figure; together they are the graphical counterpart of Table 16 and of the two cautions above.
+
+\PB\enlargethispage{3\baselineskip}
+\begin{figure}[H]\centering
+\includegraphics[width=0.93\textwidth]{fig27.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 27:} Calibration of the RFF uncertainty at unseen positions (LOPO) for the raw Bayesian variance, A and B. Top: observed against nominal coverage (all packets; by channel, solid LOS, dashed NLOS) and the 90\% coverage per held-out position. Bottom: median actual 2D error against predicted $\sigma_{2D}$ per decile (dashed line: ideal), risk--coverage curve (dotted: oracle ranking by the true error), and distribution of $\sigma_{2D}$. The raw variance is far below the diagonal; A and B follow it. At the extremes of $\sigma$ both A and B drift from the ideal, which motivates the $\sigma$-EC correction of Section 10.3.\end{minipage}
+\end{figure}
+\noindent\textbf{How to read the six panels.}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \textbf{Reliability (all packets).} The fraction of packets whose true error fell inside the nominal $p$-region (the curve $C(p)$). The diagonal is perfect calibration; below it the regions are too small (overconfident). The raw variance lies far below, A and B close to it.
+\item \textbf{Reliability by channel.} The same curve per BLE channel, solid LOS, dashed NLOS: one global correction must not hide a wrong calibration in one condition or channel.
+\item \textbf{90\% coverage per held-out position.} One bar per left-out position (LOPO) against the target 0.9 (dashed): a good average can hide badly covered positions.
+\item \textbf{$\sigma$ against actual error.} Packets are grouped in deciles of the predicted $\sigma_{2D}$; each point is the median predicted $\sigma_{2D}$ against the median actual 2D error of one decile. A rising curve means $\sigma$ \emph{ranks} the errors correctly; the dashed line marks the ideal size. Flattening or drift at the two ends is what $\sigma$-EC corrects.
+\item \textbf{Risk--coverage.} Only the fraction $\kappa$ of packets with the lowest $\sigma$ is kept; the curve is their median error. Falling towards small $\kappa$ means that discarding uncertain packets removes large errors. Dotted: oracle ranking by the true error (the best possible); dashed: all packets kept.
+\item \textbf{$\sigma$ distribution.} Histogram of the predicted $\sigma_{2D}$, solid LOS, dashed NLOS: the range of the uncertainty (raw $\sigma$ only a few degrees, A and B several times larger) and how much LOS and NLOS overlap, i.e.\ how little $\sigma$ alone separates them.
+\end{itemize}
+
+\subsection{Three ways to use the uncertainty}
+(I) \emph{Weighted estimators}: weights $1/\sigma^2$ in the fusion of several packets (Section 8.1); this was the original goal. (II) \emph{Hybrid estimator}: the uncertainty as a natural switch between an analytical estimator (e.g.\ PDDA) and a data-driven one (ongoing). (III) \emph{Selective prediction}: flag, and drop, packets above a $\sigma$ threshold (the flags of Chapter 10 follow this line). With the raw ranking, keep a packet if its $\sigma_{2D}$ is among the fraction $\kappa$ smallest,
+\begin{equation}\text{keep packet }i\iff\sigma_{2D,i}\le Q_\kappa(\sigma_{2D}).\tag{58}\end{equation}
+\PB\noindent
+The risk--coverage curve of this rule shows that discarding the most uncertain packets reduces the RFF median 2D error from $19.3^\circ$ (all packets) to $17.3^\circ$ ($\kappa=0.8$) and $10.2^\circ$ ($\kappa=0.2$), with the 90th percentile falling from $40.2^\circ$ to $36.4^\circ$ and $20.9^\circ$.
+
+\begin{checkbox}[Check yourself]
+(1) Why is $\sigma_A^2=\eta^2v$ with one number $\eta$ per fold, and what does $\eta\approx3.6$ say? (2) A packet is far from every training packet; which term of Eq.~(45) grows? (3) Why is coverage measured against the true angle rather than trusted from the delta method? (4) Why can a large $\sigma$ everywhere be perfectly calibrated, and what else must be checked?
+\end{checkbox}

@@ -35,9 +35,11 @@ def preprocess(cfg):
 
 def run_chapters(cfg, names, force, what):
     from aoa.common import cache
+    if not cfg.path("interim", "pk.npz").exists():
+        sys.exit("data/interim/pk.npz not found: run `python main.py preprocess` first (or `python main.py all`).")
     for name in registry.closure(names):
         if registry.CHAPTERS[name]["stub"]:
-            print(f"[{name}] stub in V0 (docs/LOST_CODE.md), skipped")
+            print(f"[{name}] stub in V0 (docs/RECOVERY_FROM_PDF.md), skipped")
             continue
         mod = registry.module(name)
         if what == "run":

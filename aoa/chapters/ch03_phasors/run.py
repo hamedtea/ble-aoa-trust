@@ -11,4 +11,8 @@ def run(cfg):
 
 
 def figures(cfg):
-    print("ch03: figure code (fig_cfo.py) of the frozen v0 is not part of this repository version")
+    """Figure 8 (packet phasors). Figure 7 (A1 samples of one packet before/after the CFO correction) needs the raw I/Q samples, which are not in
+    data/interim/pk.npz; only the histogram of the estimated omega is drawn (fig07c_cfo_hist.png)."""
+    from . import fig_phasors
+    fig_phasors.fig8(cfg)
+    fig_phasors.fig7c(cfg)

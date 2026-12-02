@@ -1,0 +1,15 @@
+% common preamble of all LaTeX chapters: A4, 11 pt, text block 464.876 x 719.89 pt
+\usepackage[paperwidth=597.508pt,paperheight=845.047pt,left=65.2pt,right=67.432pt,top=62pt,bottom=63.157pt,footskip=27pt]{geometry}
+\usepackage{amsmath,amssymb,bm,graphicx,booktabs}\usepackage[most]{tcolorbox}\usepackage{colortbl}
+\newtcolorbox{idea}[1][]{colback=teal!6,colframe=teal!50!black,fonttitle=\bfseries,title={#1},breakable}
+\definecolor{proofdark}{rgb}{0.10,0.38,0.17}\definecolor{proofbg}{rgb}{0.93,0.97,0.94}
+\newtcolorbox{proofbox}[1][]{colback=proofbg,colframe=proofdark,fonttitle=\bfseries,title={#1},breakable}
+\definecolor{chkdark}{gray}{0.3}\definecolor{chkbg}{gray}{0.96}
+\newtcolorbox{checkbox}[1][]{colback=chkbg,colframe=chkdark,fonttitle=\bfseries,title={#1},breakable}
+\definecolor{tdark}{rgb}{0.7,0.35,0}\definecolor{tbg}{rgb}{1,0.965,0.93}\newtcolorbox{todobox}[1][]{colback=tbg,colframe=tdark,fonttitle=\bfseries,title={#1},breakable}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\usepackage{needspace}
+
+\definecolor{pdark}{rgb}{0.62,0.08,0.08}\definecolor{pbg}{rgb}{1,0.95,0.95}\newtcolorbox{pitbox}[1][]{colback=pbg,colframe=pdark,fonttitle=\bfseries,title={#1},breakable}
+\usepackage{float}\usepackage{longtable}\usepackage{tikz}\usetikzlibrary{positioning,arrows.meta,calc}\usepackage{enumitem}\usepackage{amssymb}
+\newcommand{\PB}{\newpage}% forced page break at a page start of the original layout

@@ -1,3 +1,5 @@
+> **Historical log.** Entries before the last section use the numbering of the earlier 95-page layout (Chapter 11 = trust, Chapter 12 = limitations). Since 2026-12-01 Chapter 7 is removed: see the last section for the current numbering (trust = Chapter 10, 94 pages).
+
 # Tutorial state, 2026-11-30
 - Deliverable: tutorial_aoa_ch11_nested_trust.pdf (84 pages). Chapter 11 = pp. 66-78 (sections 11.1-11.8); Chapter 12 starts p. 79.
 - Sources: latex/ (one .tex per chapter, chapters 9-11 only), code/ch11_analysis (analysis), code/pdf_build (PDF assembly). See READMEs.

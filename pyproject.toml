@@ -3,6 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
+license = "MIT OR Apache-2.0"
 name = "ble-aoa-trust"
 version = "0.1.0"
 description = "Nested-protocol trust, sigma-EC and gated validity for BLE angle-of-arrival positioning (V0)"

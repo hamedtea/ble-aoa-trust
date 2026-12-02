@@ -1,6 +1,5 @@
 """Chapter 2: sanity summary of the corrected geometry."""
 import numpy as np
-from aoa.preprocess.build import build
 
 
 def run(cfg):
@@ -13,4 +12,5 @@ def run(cfg):
 
 
 def figures(cfg):
-    print("ch02: figure code (fig_frames.py) of the frozen v0 is not part of this repository version")
+    from . import figs
+    figs.make(cfg)

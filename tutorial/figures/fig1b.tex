@@ -1,0 +1,38 @@
+\documentclass[11pt]{article}
+\usepackage[paperwidth=465pt,paperheight=238pt,margin=0pt]{geometry}
+\usepackage{amsmath,amssymb,bm,tikz}\usetikzlibrary{arrows.meta,calc}
+\pagestyle{empty}\setlength{\parindent}{0pt}
+\begin{document}
+\begin{tikzpicture}[x=1pt,y=1pt,
+ nd/.style={draw,rounded corners=2pt,align=center,font=\scriptsize,inner sep=2.5pt,fill=white,minimum height=26pt},
+ ar/.style={-{Stealth[length=5pt,width=4.5pt]},line width=0.7pt},
+ bd/.style={draw=black!35,rounded corners=3pt,fill=black!4,minimum width=463pt,minimum height=42pt,anchor=north west},
+ bl/.style={font=\scriptsize\bfseries,align=center,rotate=90}]
+\foreach \k/\t in {0/{Signal\\Ch.\,2--4},1/{Angle\\Ch.\,5--6},2/{Position\\Ch.\,7--9},3/{Flags\\Ch.\,10}}{
+ \node[bd] at (1,{-1-54*\k}) {};\node[bl] at (14,{-20-54*\k}) {\t};}
+% band 1
+\node[nd,minimum width=120pt] (n1) at (90,-20) {IQ packets\\(82 samples, 8 antennas, V/H)};
+\node[nd,minimum width=135pt] (n2) at (247.5,-20) {CFO removal, one phasor $q_{p,k}$\\per antenna and polarization};
+\node[nd,minimum width=105pt] (n3) at (397.5,-20) {plane-wave model,\\optional phase offsets};
+\draw[ar] (n1)--(n2);\draw[ar] (n2)--(n3);
+% band 2
+\node[nd,minimum width=120pt] (n4) at (90,-74) {physics: OLS, MUSIC, PDDA\\or learning: RBF, RFF};
+\node[nd,minimum width=135pt] (n5) at (247.5,-74) {$(\mathrm{az},\mathrm{el})$ per packet};
+\node[nd,minimum width=105pt] (n6) at (397.5,-74) {error against laser\\truth: LOPO, nested};
+\draw[ar] (n4)--(n5);\draw[ar] (n5)--(n6);
+% band 3
+\node[nd,minimum width=120pt] (n7) at (90,-128) {Bayesian RFF variance,\\methods A, B: $\sigma_{\mathrm{az}},\sigma_{\mathrm{el}}$};
+\node[nd,minimum width=135pt] (n8) at (247.5,-128) {weights; $K$ packets fused;\\plane-constrained position $(x,y)$};
+\node[nd,minimum width=105pt] (n9) at (397.5,-128) {position radius $r$\\(Eq.~(66))};
+\draw[ar] (n7)--(n8);\draw[ar] (n8)--(n9);
+% band 4
+\node[nd,minimum width=120pt] (n10) at (90,-182) {trust flag: score $P$,\\threshold $t^\star$; $\sigma$-EC class};
+\node[nd,minimum width=135pt] (n11) at (247.5,-182) {three gates and\\conformal bound $\hat q$};
+\node[nd,minimum width=105pt,fill=teal!10] (n12) at (397.5,-182) {valid position with\\error bound};
+\draw[ar] (n10)--(n11);\draw[ar] (n11)--(n12);
+% band-to-band arrows through the gaps
+\foreach \a/\b/\g/\z in {n3/n4/-47/x,n6/n7/-101/x,n9/n10/-155/x}{
+ \draw[ar,line width=0.8pt,-{Stealth[length=6pt,width=5pt]}] (\a.south) -- ($(\a.south |- 0,\g)$) -- ($(\b.north |- 0,\g)$) -- (\b.north);}
+\node[draw,rounded corners=2pt,font=\scriptsize,align=center,text width=455pt,fill=teal!8,anchor=north west] at (1,-209) {every fitted part is rebuilt in each outer fold from its inner folds; protocols: random, time-block and leave-one-position-out};
+\end{tikzpicture}
+\end{document}

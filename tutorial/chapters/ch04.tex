@@ -1,0 +1,154 @@
+\section{The plane-wave model and phase calibration}
+This chapter has two parts. The first (Sections 4.1--4.2) is the signal model that turns a direction into the phasors an ideal board would measure. The second (Sections 4.3--4.5) is the phase calibration, which tries to remove fixed hardware offsets so that the measured phasors match this model, and a test of what it achieves in this data set.
+
+\subsection{The plane-wave model}
+\textbf{Assumptions.}
+\begin{itemize}[itemsep=4pt]
+\item \emph{Far field.} The wavefront across the array is flat. The array extent is at most $D_{\mathrm{ar}}=2\sqrt2\,d\approx107\,$mm (corner $A_1$ to opposite corner), so the Fraunhofer distance is $d_F=2D_{\mathrm{ar}}^2/\lambda\approx0.19\,$m at $2.44\,$GHz [16, 17], far below the shortest tag distance (about $2.6\,$m). The criterion $2D^2/\lambda$ corresponds to a phase deviation of at most $\pi/8$ ($22.5^\circ$) between a spherical and a plane wavefront across the aperture; it is a standard antenna-theory criterion, not a result of this study, and even a tenfold larger $d_F$ would stay below the shortest tag distance.
+\item \emph{One direct path.} Reflections are not modelled.
+\item \emph{Identical elements.} The elements differ only in position and in a fixed hardware phase (removed by calibration, Section~4.3); mutual coupling and element patterns are ignored.
+\item \emph{Narrowband.} One carrier $\lambda_c$ per packet.
+\end{itemize}
+\textbf{Model.} A plane wave arriving from direction $\bm u=(y_B,z_B)$ reaches element $k$ earlier or later than $A_1$ by the projection of the element offset on the arrival direction. The model phasor relative to $A_1$ is the \emph{steering vector}
+\begin{equation}a_k(\bm u)=\exp\!\big[j\kappa_c(d_{y,k}\,y_B+d_{z,k}\,z_B)\big],\qquad a_1=1,\tag{12}\end{equation}
+and $\bm a(\bm u)=[a_1,\dots,a_8]^\top$ (the component $x_B$ does not appear because the elements lie in the board plane). It is the standard narrowband array model of Van Trees [8] (Ch.~2) and Krim and Viberg [9], here for a planar array with one reference element, as used for Bluetooth direction finding [11, 12]. The exponent is a phase in radians, built from three kinds of quantity:
+\begin{itemize}[itemsep=4pt]
+\item $\kappa_c=2\pi/\lambda_c$ (rad/m) is the phase accumulated per metre of path at the carrier of BLE channel $c$ (Section~3).
+\item $d_{y,k}$ and $d_{z,k}$ (m) are the position of antenna $k$ relative to $A_1$ along $y_B$ (right) and $z_B$ (up), Eq.~(9).
+\item $y_B=-\cos\mathrm{el}\sin\mathrm{az}$ and $z_B=\sin\mathrm{el}$ (no unit) are the direction cosines of the arrival direction: the components of the unit vector pointing from the anchor to the tag along $y_B$ and $z_B$.
+\end{itemize}
+Hence $d_{y,k}\,y_B$ and $d_{z,k}\,z_B$ (m) are the extra path length that the wave travels to reach antenna $k$ (or saves, if negative) compared with $A_1$. Multiplying by $\kappa_c$ turns a path length into a phase: $\kappa_cd_{y,k}y_B$ is the phase difference caused by the horizontal offset and $\kappa_cd_{z,k}z_B$ the one caused by the vertical offset; their sum is the phase of $A_k$ relative to $A_1$.
+
+\textbf{Worked example.} In Fig.~8 the tag is seen at $\mathrm{el}=0^\circ$, so $z_B=0$ and only the horizontal term remains: with $y_B=0.56$ ($\mathrm{az}=-34^\circ$) and $\kappa_cd\approx1.93$\,rad ($\approx110^\circ$) at $2.44\,$GHz, an element $d$ to the right of $A_1$ ($d_{y,k}=+d$) has the model phase $\approx+62^\circ$ and an element $2d$ to the right $\approx+124^\circ$, which is the black line in Fig.~8(c). Elements in the same column as $A_1$ have phase $0^\circ$.
+
+\PB
+\textbf{Measured counterpart.} The measured counterpart of $a_k(\bm u)$ is the phasor $q_{p,k}$ of Eq.~(11) (CFO removed, four samples averaged, unit modulus, relative to $A_1$; Section~3). For a perfect single path and an ideal board, $q_{p,k}\approx a_k(\bm u)$ for both polarizations; the difference $\arg q_{p,k}-\arg a_k(\bm u)$ is the \emph{phase residual}.
+
+\textbf{No ambiguity.} Adjacent elements are $0.307\lambda<\lambda/2$ apart, so the phase difference between neighbours is unambiguous over the whole visible region. Only the longest baselines ($2d=0.614\lambda$) wrap, for $|y_B|$ or $|z_B|$ above $0.81$ (about $54^\circ$). That is why OLS starts from a grid peak and unwraps only near it.
+
+\subsection{Which methods use the model}
+\begin{itemize}[itemsep=4pt]
+\item OLS, MUSIC and PDDA all search for the direction $\bm u$ whose steering vector $\bm a(\bm u)$ matches the measured phasors, and differ only in how: OLS by a Bartlett (beamforming) peak plus a least-squares refinement of the residual phases, MUSIC by projecting $\bm a(\bm u)$ on the dominant eigenvector of the packet covariance (Schmidt [10]), PDDA by the minimum distance between the measured and model ratios to $A_1$ (Chapter~5). The model is thus part of the estimator, and a phase pattern that deviates from it is read as a different direction: the estimators cannot tell an offset from a direction.
+\item RBF and RFF do not use the model. They learn the mapping from the phase features (cosine and sine of the phase differences) to the angles from training data.
+\item \emph{Fit quality.} The quality of the fit (eigenvalue ratio $\lambda_1/\lambda_2$, minimum cost $C_{\min}$) is used for the own-$\sigma$ weights of the fusion and as the plane-wave fit features of the trust flag.
+\item \emph{NLOS.} Reflections add paths with other directions: the measured phasor is a sum of several plane waves and no single $\bm u$ fits it. The physics-based estimators then degrade strongly, and this is where RBF and RFF, which learn the distorted patterns, do better.
+\end{itemize}
+
+\subsection{Phase calibration: what and why}
+Even for a perfect plane wave the measured phase at each antenna contains terms that do not depend on the tag direction: different cable and RF-path lengths, the antenna switch and receiver chain, and a different offset for V and H (different feed paths). They are fixed for a given board and appear as a constant offset $\phi_{g,p,k}$ for anchor $g$, polarization $p$ and antenna $k$:
+\[ q_{p,k}\approx a_k(\bm u)\,e^{j\phi_{g,p,k}}.\]
+Uncorrected, the measured phasors no longer match Eq.~(12) and the model-based estimators return a wrong direction. Calibrating a switched-antenna array against a known reference is standard practice in array processing and Bluetooth direction finding [8, 9, 11]. This is the assumption of the calibration; Section~4.5 tests it and finds that in this data set it holds only in part (the estimated offsets also contain direction-dependent parts, so they cannot be proven to be purely hardware).
+
+\subsection{How the offsets are estimated and applied}
+The offsets are estimated from LOS packets with known geometry. Multiplying a packet's phasor by $a_k^*(\bm t)$ removes the direction. Here $\bm t=(y_B,z_B)$ is the true direction, computed from the true azimuth and elevation of the packet, so $a_k(\bm t)$ is Eq.~(12) at $\bm u=\bm t$, and ${}^*$ denotes the complex conjugate ($a_k^*=1/a_k$ because $|a_k|=1$). The product leaves $e^{j\phi}$; the complex mean over packets\par\PB\noindent
+and the phase of that mean give the circular (maximum-likelihood) estimate of the offset for equal-modulus phasors with additive noise [13], free of the $\pm\pi$ wrap problem:
+\begin{equation}\hat\phi_{g,p,k}=\arg\Big(\frac1{|\mathcal S_g|}\sum_{i\in\mathcal S_g}q^{(i)}_{p,k}\,a_k^*(\bm t^{(i)})\Big),\qquad q^c_{p,k}=q_{p,k}\,e^{-j\hat\phi_{g,p,k}}.\tag{13}\end{equation}
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 4:} Symbols of the phase calibration (Eq.~(13)).\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}p{3.2cm}p{11.0cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$g$ & anchor (.102, .103, .104, .106); each anchor has its own offsets\\
+$p\in\{\mathrm V,\mathrm H\}$ & polarization; the offsets differ between V and H\\
+$k=1,\dots,8$ & antenna; $A_1$ is the phase reference, so $\phi_{g,p,1}=0$\\
+$\phi_{g,p,k},\hat\phi_{g,p,k}$ & fixed hardware phase offset (rad) of antenna $k$ relative to $A_1$ (unknown) and its estimate\\
+$\mathcal S_g$, $i$ & calibration packets of anchor $g$ (LOS packets with known tag position; in the evaluation only those of the training positions) and the packet index\\
+$q^{(i)}_{p,k}$ & measured phasor of packet $i$ (Eq.~(11))\\
+$\bm t^{(i)}$ & true direction cosines $(y_B,z_B)$ of packet $i$ from the corrected tag position (Section~2)\\
+$q^c_{p,k}$ & calibrated phasor, the input of all estimators and of the learning-based features\\\bottomrule
+\end{tabular}
+\end{table}
+Inside every leave-one-position-out fold the offsets are re-estimated from the training positions only (the other seven), so the tested position never calibrates itself; otherwise the LOS results would be too good. All results in this tutorial use the calibrated phasors $q^c$.
+
+\subsection{What calibration achieves}
+The offsets reach $28^\circ$ (mean $|\text{offset}|=10^\circ$, rms $13^\circ$) and differ by anchor, antenna and polarization (Figure~9a). One would expect that removing them lowers the angle error. In this data set it does not: under leave-one-position-out the calibration \emph{raises} the LOS error of the three physics-based estimators and leaves the learning-based ones nearly unchanged (Figure~9c and Table~5). The rest of this section shows why.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig9.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 9:} Phase calibration. (a) Offset per anchor, polarization and antenna (degrees, relative to $A_1$), estimated from all LOS packets. (b) LOS phase residual of antennas $2,\dots,8$ against the plane wave at the true direction: raw, calibrated in-sample (offsets from all LOS packets, including the packet itself) and calibrated leave-one-position-out; the legend gives the median $|$residual$|$. (c) LOS median 2D angle error with and without calibration (calibrated bars: leave-one-position-out).\end{minipage}
+\end{figure}
+
+\PB
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 5:} Effect of the phase calibration on the 2D angle error (degrees, median and 90th percentile; leave-one-position-out; 7,087 packets). ``raw'' is the error with the uncalibrated phasors, ``cal.'' with the calibration of Eq.~(13) estimated from the training positions only. RBF and RFF are retrained on the uncalibrated features for the ``raw'' columns.\end{minipage}\par\smallskip
+\small
+\begin{tabular}{lcccccccc}\toprule
+ & \multicolumn{4}{c}{LOS} & \multicolumn{4}{c}{NLOS}\\\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+ & \multicolumn{2}{c}{median} & \multicolumn{2}{c}{90th} & \multicolumn{2}{c}{median} & \multicolumn{2}{c}{90th}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Method & raw & cal. & raw & cal. & raw & cal. & raw & cal.\\\midrule
+OLS & 10.8 & 11.2 & 25.2 & 25.4 & 30.4 & 30.9 & 90.0 & 90.0\\
+MUSIC & 9.2 & 10.5 & 21.1 & 22.0 & 31.7 & 31.6 & 85.5 & 83.9\\
+PDDA & 9.7 & 10.6 & 26.4 & 28.2 & 32.3 & 31.8 & 91.0 & 90.3\\
+RBF & 15.4 & 15.2 & 36.2 & 36.1 & 22.4 & 21.9 & 39.6 & 40.3\\
+RFF & 17.1 & 16.8 & 36.1 & 36.6 & 23.8 & 23.0 & 44.3 & 43.4\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{What the numbers say.} On LOS the median error rises by $0.4^\circ$ for OLS, $1.3^\circ$ for MUSIC and $0.9^\circ$ for PDDA (the 90th percentile by up to $1.8^\circ$); RBF and RFF change by $-0.2^\circ$ and $-0.3^\circ$, and on NLOS by $-0.5^\circ$ and $-0.8^\circ$, a few tenths of a degree and not a consistent gain. The ranking of the methods is the same with and without calibration. The phase residual (panel b) tells the same story once it is computed honestly: with offsets estimated from \emph{all} LOS packets the median $|$residual$|$ falls from $27^\circ$ to $25^\circ$, but that number flatters the calibration, because each packet helped to estimate the offsets that are then removed from it; with leave-one-position-out offsets it \emph{rises} to $29^\circ$.
+
+\textbf{Why calibration does not help here.} The diagnostics behind these statements are in \texttt{analysis/calib\_diag.py}.
+\begin{enumerate}[itemsep=4pt,label=\arabic*.]
+\item \emph{Few directions per anchor.} An anchor sees LOS packets from only three tag positions (for example anchor .102 from $(0,0)$, $(1,0)$ and $(2,0)$). When one position is held out, the offsets of that anchor are estimated from the other two positions, that is, from two directions.
+\item \emph{The offset is not the same in every direction.} Estimated separately at each tag position, the offsets of an anchor differ strongly: their rms is $20.7^\circ$ on average over the 12 anchor--position pairs, against $12.6^\circ$ for the pooled offsets of Figure~9a. The offsets of the other two positions predict the offset of the held-out position \emph{worse than zero does}: rms error $23.8^\circ$ against $20.7^\circ$. Scaling the offsets by a factor $\lambda<1$ does not rescue it: the MUSIC error grows steadily from $9.2^\circ$ ($\lambda=0$) to $10.5^\circ$ ($\lambda=1$), and for OLS and PDDA the best case, $\lambda=0.25$, gains at most $0.06^\circ$.
+\item \emph{Much of the position-specific part behaves like a pointing bias.} A shift $(\Delta y_B,\Delta z_B)$ of the direction changes the phase of antenna $k$ by $\kappa(d_{y,k}\Delta y_B+d_{z,k}\Delta z_B)$. Fitting this pattern to the position-specific offsets explains on average $53\%$ of their variance (median $60\%$), with a median shift of $4.4^\circ$. Possible causes are errors of the reference direction (tag and anchor positions, including the assumed shift $\delta(1)$), multipath inside LOS packets, mutual coupling and the element patterns. This data set cannot separate them, because each anchor has only three directions. The same mechanism explains why an earlier analysis with nominal anchor positions showed a LOS gain of $2$--$2.4^\circ$: constant offsets absorb whatever angular bias the reference has, and the gain disappeared when the anchors were placed at their true positions.
+\item \emph{It is not time or channel.} The offsets measured at the same position in the two recording sessions differ by only $2.6^\circ$ on average (this does not prove a hardware origin, because the same position is also the same direction). One offset per BLE channel instead of one per antenna lowers the in-sample residual only from $25.1^\circ$ to $23.8^\circ$.
+\end{enumerate}
+
+\PB
+\textbf{What a perfect calibration could give.} If the offsets are estimated at the held-out position's own LOS packets, using their true directions, the LOS median error falls to $7.7^\circ$ (MUSIC), $8.6^\circ$ (OLS) and $7.7^\circ$ (PDDA). This is \emph{not a valid result}, since it uses the true direction of the packets it is applied to, but it shows how large the effect of a direction-specific calibration could be. Calibrating in-sample with all LOS packets gives $9.0^\circ$, $10.1^\circ$ and $9.1^\circ$.
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 6:} LOS median 2D error (degrees) of OLS, MUSIC and PDDA: raw phasors, calibration under leave-one-position-out (as reported), in-sample calibration on all LOS packets, and calibration with the packet's own position (oracle, not a valid result).\end{minipage}\par\smallskip
+\small
+\begin{tabular}{lcccc}\toprule
+LOS median 2D error (deg) & raw & calibrated, LOPO (reported) & in-sample, all LOS & own position (oracle)\\\midrule
+OLS & 10.8 & 11.2 & 10.1 & 8.6\\
+MUSIC & 9.2 & 10.5 & 9.0 & 7.7\\
+PDDA & 9.7 & 10.6 & 9.1 & 7.7\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Consequences.} A single offset per antenna helps only if the calibration packets cover the directions in which the anchor is later used. A calibration that is expected to reduce the error needs LOS reference packets from many directions per anchor (for example eight or more, spread over the field of view (a rule of thumb, not a result of this study), so that a direction-dependent correction can be fitted and tested leave-one-position-out) and a validated reference geometry. For the present data set the calibration is a documented clean-up step that does not improve accuracy. The calibrated phasors are still the input of every estimator in this tutorial, to keep the pipeline identical for all results; for OLS, MUSIC and PDDA on LOS this costs $0.4$ to $1.3^\circ$ (Table~4).
+
+\textbf{Scope and limits.} (i) The calibration needs LOS packets with a known tag position; a deployed system needs a short calibration session or reference tags. (ii) It removes only fixed offsets; direction-dependent effects such as mutual coupling, element patterns and a biased reference direction are not corrected, and in this data set they are as large as the offsets themselves. (iii) Calibration errors propagate to every later step (estimators, RFF features, uncertainty). (iv) The mean phase coherence of the calibrated LOS packets (0.69 for the chosen array layout and phase sign against 0.46--0.58 for the alternatives, Section~3.1) was the criterion used to choose that layout, so it is a fit criterion and not an independent validation.
+
+\begin{pitbox}[Pitfall]
+The mean phase coherence of the packets is \emph{invariant} to the calibration (it only removes fixed offsets per channel; it is 0.641 before and after), so it can be used to choose the array layout and the phase sign, but it cannot show that calibration worked. The residual to the true-direction plane wave can, because it needs the geometry, but only if it is computed leave-one-position-out; the in-sample residual flatters the calibration.
+\end{pitbox}
+\begin{checkbox}[Check yourself]
+(1) Why must the calibration be re-estimated inside each leave-one-position-out fold, and what happens to the reported error if the held-out position takes part in the estimation of the offsets? (2) Why is the ``own position'' calibration in the table not a valid result? (3) The offsets of the other positions predict the offset of the held-out position worse than zero does. What does that say about the model of a \emph{fixed} offset per antenna?
+\end{checkbox}
+
+\PB
+\enlargethispage{14pt}
+\subsection{Changes and modifications before version 0}
+This list records what was changed while preparing the first public version (v0) of the tutorial, the package and the hand-off bundle, so that readers of earlier drafts, slides or reports know which statements are outdated.
+\begin{itemize}[itemsep=2pt]
+\item \emph{Geometry.} The room is a $1.763\times1.763\,$m square with the tag positions and anchors shifted by $\delta(0)=0$, $\delta(1)=-0.161$ (an assumption, see below) and $\delta(2)=-0.237\,$m in $x$ and $y$; the anchors are at $c+\delta(c)$ and the grid centre used by the trust-flag features is $(0.8815,0.8815)$ instead of a hard-coded $(1,1)$. The package, report, tutorial and deck use this geometry.
+\item \emph{Array description.} The eight patches sit on a \emph{square} (border of a $3\times3$ grid), not on a ring.
+\item \emph{RSSI.} The statement was corrected: RSSI is the reported packet dBm field, not the phasor amplitude; it is not used by the RFF uncertainty (raw, A, B) but by the own-$\sigma$ weights and the trust flag (AUROC 0.685 with, 0.682 without).
+\item \emph{CFO and phasors (Sections 3.2, 3.3).} Rewritten and illustrated with Eq.~(10) applied to all 7\,087 packets (Fig.~7) and with one typical packet before and after CFO compensation and calibration (Fig.~8). The earlier calibrated-packet figure was merged into it.
+\item \emph{Calibration reporting (Sections 4.3--4.5).} All calibrated results are leave-one-position-out. The earlier statement that calibration reduces the LOS error is withdrawn: it raises the LOS median error of OLS, MUSIC and PDDA by $0.4$--$1.3^\circ$, and the honest phase residual rises from $27^\circ$ to $29^\circ$ (in-sample $25^\circ$). The causes are analysed in \texttt{analysis/calib\_diag.py}.
+\item \emph{Chapter 4.} The report copy of the plane-wave and calibration sections was merged into the tutorial text; duplicate equations and the ``Full analysis from the report'' box were removed in Sections 3 and 4.
+\item \emph{Code.} The hand-off bundle (stage runner \texttt{run.sh}, portable scripts, \texttt{check\_results.py}, reference outputs) was verified on a clean copy; the package has seven passing tests. Nothing has been pushed to GitHub yet.
+\end{itemize}
+
+\subsection{Open questions and tasks}
+\textbf{Open questions.}
+\begin{enumerate}[itemsep=3pt,label=\arabic*.]
+\item \emph{Should OLS, MUSIC and PDDA use the raw phasors in all results?} The calibration costs $0.4$--$1.3^\circ$ on LOS (rerun of fusion, uncertainty and trust flag needed).
+\item \emph{Can calibration be made to reduce the error?} Probably only with a direction-dependent correction fitted from LOS reference packets from many directions per anchor (for example eight or more), tested leave-one-position-out. The present data have three directions per anchor.
+\item \emph{What is the true $\delta(1)$?} $-0.161\,$m is an assumption supported by an offset scan, not a measurement.
+\item \emph{Are the calibration offsets hardware?} The data cannot separate hardware offsets from a pointing bias of the reference direction, multipath and coupling.
+\item \emph{What is the I/Q sample period?} Not stated in the u-blox documents we have; $\hat\omega$ is therefore only given in rad/sample (the value in Hz would need the period).
+\item \emph{Why is the trust flag weaker than the radius alone?} AUROC 0.685 against 0.784.
+\item \emph{Why is the raw RFF uncertainty over-confident?} Coverage 0.21, against 0.93 (A) and 0.85 (B) after the calibration steps.
+\item \emph{How can LOS accuracy approach the u-blox value?} Median $7.1^\circ$ for u-blox against $10.5$--$11.2^\circ$\par\PB\noindent
+for OLS, MUSIC and PDDA and $15$--$17^\circ$ for RBF and RFF.
+\end{enumerate}
+\textbf{Tasks.}
+\begin{itemize}[itemsep=2pt]
+\item Bring the report in line with the tutorial (Sections 3.2--3.3 CFO text and figures, merged Fig.~8); the report still has the old calibrated-packet figure.
+\item Remove the ``Full analysis from the report'' boxes of the other chapters (ten in total) and de-duplicate them as in Sections 3 and 4.
+\item Add \texttt{analysis/cfo\_fig.py} and \texttt{analysis/phasor\_cfo\_fig.py} as stages of \texttt{run.sh} and to \texttt{reference\_outputs}.
+\item Make \texttt{memo\_nearest\_angle.csv} reproducible by a script (it is copied from the reference outputs).
+\item Deck (Vf5): regenerate the pictures of slide 6, check ``best case $\sim10^\circ$'' on slide 25, rebuild the table picture of slide 46 and the phasor picture (it still shows the old in-sample example).
+\item Re-read the tutorial sentence ``Two independent checks support it'' against the 1.763\,m results; add a decision log (why the 1.763 geometry, the centre fix, leave-one-position-out) to the project notes.
+\item Run the review gates (reviewer, leakage auditor, verifier) on the changed pipeline before tagging v0, and fix the layout of Fig.~7 (it sits alone on a page).
+\end{itemize}

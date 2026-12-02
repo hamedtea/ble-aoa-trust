@@ -5,8 +5,9 @@ positions in a 1.763 m square, four anchors at 2.6 m). It turns raw IQ samples i
 floor position with a radius, a **trust flag**, **σ-EC** (an over-confidence check of σ) and the **gated** scenario (a position is reported valid only when
 all three gates pass), all evaluated with nested random 5-fold, time-block 5-fold and leave-one-position-out (LOPO) protocols.
 
-**Status: V0.** Chapter 10 and everything it needs is complete and reproduces the numbers of the tutorial exactly. Chapters 5 (OLS, MUSIC, PDDA, RBF), 8 and 9 (fusion)
-have no code because their sources were lost; see [docs/LOST_CODE.md](docs/LOST_CODE.md).
+**Status: V0.** Chapter 10 and everything it needs reproduces the numbers of the tutorial exactly. The sources of Chapters 2-9 were lost and were
+**re-implemented from the PDF** and checked against its numbers (OLS, MUSIC, PDDA and RBF reproduce Tables 5, 6 and 12 exactly; Chapters 7-9 are close);
+see [docs/RECOVERY_FROM_PDF.md](docs/RECOVERY_FROM_PDF.md) for what is exact, what differs and what cannot be reproduced.
 
 ## Quick start
 
@@ -35,11 +36,11 @@ aoa/
   viz/                        style, cdf, coverage, maps, bars, flow: drawing helpers, no computation
   chapters/                   one group per chapter, each with run(cfg) and figures(cfg)
     ch02_geometry  ch03_phasors  ch04_model  ch05_estimators  ch06_protocols
-    ch07_uncertainty  ch08_weighting [stub]  ch09_position  ch10_trust
+    ch07_uncertainty  ch08_weighting  ch09_position  ch10_trust
 manifest/figures.yaml         figure or table number -> module, function, file
 tests/                        one file per concern; test_imports.py forbids backward imports
 archive/                      the original flat scripts, never imported
-docs/                         LOST_CODE.md, IMPROVEMENTS.md, PROJECT_STATE.md
+docs/                         RECOVERY_FROM_PDF.md, IMPROVEMENTS.md, PROJECT_STATE.md
 ```
 
 ### How the chapters connect
@@ -51,11 +52,11 @@ A chapter imports only from lower chapters, and only what its `requires` list al
 | ch02_geometry | preprocess | all later chapters (true angles) |
 | ch03_phasors | ch02 | ch04, ch05, ch07 |
 | ch04_model | ch03 | ch05, ch07 (steering, per-anchor offsets inside a fold) |
-| ch05_estimators | ch03, ch04 | ch07 (RFF) |
+| ch05_estimators | ch03, ch04 | ch06-ch09 (OLS, MUSIC, PDDA, RBF, RFF; Tables 5-6; Figures 9-23) |
 | ch06_protocols | ch05 | ch07, ch10 (nested harness `run_nested`); its figures stage also writes the median-error table (Table 12), which reads the ch07 predictions from the cache (no import) |
 | ch07_uncertainty | ch05, ch06 | ch09, ch10 (variance, methods A and B, delta method); Figure 36 |
-| ch08_weighting | ch05, ch07 | stub |
-| ch09_position | ch07, ch08 | ch10 (floor position, radius r); only the part that needs ch08 (fusion) is a stub |
+| ch08_weighting | ch05, ch07 | ch09 (own-sigma weights); Table 18, Figures 28-29 |
+| ch09_position | ch07, ch08 | ch10 (floor position, radius r); fusion, Tables 21-22, Figures 30-32 |
 | ch10_trust | ch06, ch07, ch09 | – |
 
 Chapter 10 in four steps: `run_trust.py` (trust model, threshold t\*) → `run_sigma_ec.py` (κ and ζ) → `run_gated.py` (three gates, conformal bound) → `fig_*.py`, `tables.py`.
@@ -83,4 +84,4 @@ Not verified or not reproducible: `rand5` folds are shipped, not regenerated; th
 
 * RFF results here (LOPO median 2D error 16.2° LOS, 22.7° NLOS) come from the Chapter 10 re-implementation and differ slightly from the frozen Chapter 5 numbers (16.8°, 23.0°).
 * Fonts: figures use Inter when installed and fall back to DejaVu Sans, which changes text widths slightly.
-* Licence: not chosen yet; add `LICENSE` before publishing. Add the repository URL and DOI to `CITATION.cff`.
+* Licence: dual, `MIT OR Apache-2.0` (see `LICENSE-MIT`, `LICENSE-APACHE`); applies to the code and the tutorial sources. The raw data set is not covered and is shared on request, see `DATA_ACCESS.md`.

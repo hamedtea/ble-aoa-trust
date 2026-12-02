@@ -1,0 +1,29 @@
+\documentclass[11pt]{article}
+\input{preamble}
+\graphicspath{{figures/}}
+\usepackage{pdfpages}
+\begin{document}
+% ---- title page, abstract and contents (pages 1-4): legacy pages, patched at PDF level
+\includepdf[pages={1-4}]{legacy/legacy_pages.pdf}
+% ---- Chapter 1 (pages 5-7 top): LaTeX
+\pagestyle{plain}\setcounter{page}{5}\setcounter{section}{0}\setcounter{equation}{0}
+\input{chapters/ch01}
+% ---- Chapters 2-7 (pages 7 bottom - 57): LaTeX regenerated from the final PDF; \PB marks the page starts of the original layout
+\input{chapters/ch02}
+\input{chapters/ch03}
+\clearpage
+\input{chapters/ch04}
+\input{chapters/ch05}
+\input{chapters/ch06}
+\input{chapters/ch07}
+\clearpage
+% ---- Chapters 8-10 (pages 58-87): LaTeX
+\pagestyle{plain}\setcounter{page}{58}\setcounter{section}{7}\setcounter{equation}{58}
+\input{chapters/ch08}
+\input{chapters/ch09}
+\input{chapters/ch10}
+\clearpage
+% ---- Chapter 11 and references (pages 88-94): LaTeX
+\setcounter{section}{10}\setcounter{equation}{73}\setcounter{table}{30}\setcounter{page}{88}
+\input{chapters/ch11}
+\end{document}

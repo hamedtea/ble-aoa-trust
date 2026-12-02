@@ -1,0 +1,394 @@
+\section{The five angle estimators}
+All estimators take the calibrated phasors $q^c_{p,k}$ of a \textbf{single packet} and return $(\mathrm{az},\mathrm{el})$. The physics-based ones search a direction grid of $1.5^\circ$ spacing in $[-90^\circ,90^\circ]^2$ and convert the winning $(y_B,z_B)$ back to angles. Where a closed form is given, the code uses a library routine whose result is identical to it to machine precision. Positions are given as true coordinates in metres in the world frame (origin under anchor .103, $x$ north, $y$ west; Section~2), not as the nominal grid labels $0,1,2$: these are $0$, $0.839$ and $1.763\,$m, so the anchors .103, .102, .104 and .106 stand at $(0,0)$, $(1.763,0)$, $(0,1.763)$ and $(1.763,1.763)\,$m (height $2.6\,$m) and a tag labelled $(2,2)$ is at $(1.763,1.763)\,$m. The value $0.839\,$m is an assumption (Section~2).
+
+\subsection{OLS: grid start plus least-squares refinement}
+\textbf{Idea.} First find the right lobe with a coarse search, then remove the grid quantisation by a small linear least-squares correction. The ``ordinary least squares'' (OLS) step is not a regression on the raw phases: they wrap at $\pm\pi$ and the longest baselines ($2d=0.614\lambda$) are ambiguous at large angles (Section~4.1).
+
+\textbf{Stage 1: Bartlett peak.} The direction grid is scanned and the direction with the largest beamformer power is the starting point:
+\begin{equation}\bm u_0=\arg\max_{\bm u}\sum_{p\in\{\mathrm V,\mathrm H\}}\Big|\sum_{k=1}^{8}q^c_{p,k}\,a_k^*(\bm u)\Big|^2.\tag{14}\end{equation}
+The inner sum adds the phasors coherently after removing the model phases of direction $\bm u$ (Eq.~(12); $a_k^*$ is the complex conjugate); it is largest when the model fits. This is the conventional (Bartlett) beamformer [8, 9]; it gives a direction close to the true one, limited by the grid.
+
+\textbf{Result for one packet.} Figure~10 evaluates Eq.~(14) on the whole grid for the typical packet of Fig.~8 (calibrated phasors, leave-one-position-out). The power map has one broad maximum: its\par\PB\noindent
+peak is at $(\mathrm{az},\mathrm{el})=(-33.0^\circ,3.0^\circ)$, $3.2^\circ$ from the true direction $(-34.1^\circ,0^\circ)$, and the width at half power is about $40^\circ$ in both directions. That is why the grid step of $1.5^\circ$ is not the limit; the broad peak is only the starting point. The peak power is 75, i.e.\ $59\,\%$ of the value 128 that a perfect plane wave would give ($2\times8^2$ for two polarizations and eight unit phasors): the missing power is the phase mismatch of Fig.~8. A second, weaker maximum at large positive azimuth (up to about 0.75 of the peak near the edge of the field of view) shows why the peak alone can land on a wrong lobe.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig10.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 10:} Bartlett beamformer power, Eq.~(14), for the packet of Fig.~8 (packet 5354, anchor .104 at $(0,1.763)\,$m, tag at $(1.763,1.763)\,$m). (a) Power divided by its maximum over the $1.5^\circ$ direction grid; circle: true direction, cross: grid peak $\bm u_0$, plus: estimate after stage 2, Eq.~(20). (b) Cuts through the peak along azimuth and along elevation; dotted lines mark the true azimuth and elevation. Script: \texttt{analysis/bartlett\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{Stage 2: refinement.} At $\bm u_0$ the residual phases
+\begin{equation}\xi_{p,k}=\arg\!\big(q^c_{p,k}\,a_k^*(\bm u_0)\big),\qquad k=2,\dots,8,\tag{15}\end{equation}
+are small and lie in $(-\pi,\pi]$, so no unwrapping is needed (antenna $A_1$ is the reference and has no residual). If the truth is $\bm u_0+\bm\delta$ with $\bm\delta=(\delta_y,\delta_z)$, the model phase of antenna $k$ changes by $\kappa_c(d_{y,k}\delta_y+d_{z,k}\delta_z)$, which is \emph{linear} in $\bm\delta$. The correction is the least-squares fit of this model to the 14 residual phases (7 antennas, 2 polarizations):
+\begin{equation}\hat{\bm\delta}=\arg\min_{\bm\delta}\sum_p\sum_{k=2}^{8}\big(\xi_{p,k}-\kappa_c(d_{y,k}\delta_y+d_{z,k}\delta_z)\big)^2.\tag{16}\end{equation}
+\textbf{Closed-form solution.} Stack the 14 residuals in the vector $\bm\xi$ and the model coefficients in the $14\times2$ matrix $\mathbf G$, whose rows are $\kappa_c\,(d_{y,k},d_{z,k})$ for $k=2,\dots,8$, once for V and once for H. Eq.~(16) is then an ordinary linear least-squares problem, $\min_{\bm\delta}\|\bm\xi-\mathbf G\bm\delta\|^2$, with the normal equations $\mathbf G^\top\mathbf G\,\hat{\bm\delta}=\mathbf G^\top\bm\xi$ [14] and the solution
+\begin{equation}\hat{\bm\delta}=\big(\mathbf G^\top\mathbf G\big)^{-1}\mathbf G^\top\bm\xi.\tag{17}\end{equation}
+For the array of Eq.~(9) the matrix does not depend on the packet except through $\kappa_c$, and Eq.~(17) can be written out. With $d_{y,k}/d=(1,2,2,2,1,0,0)$ and $d_{z,k}/d=(0,0,-1,-2,-2,-2,-1)$ for $k=2,\dots,8$ one finds $\sum_kd_{y,k}^2=\sum_kd_{z,k}^2=14\,d^2$ and $\sum_kd_{y,k}d_{z,k}=-8\,d^2$, hence $\mathbf G^\top\mathbf G=2\kappa_c^2d^2\left(\begin{smallmatrix}14&-8\\-8&14\end{smallmatrix}\right)$ (the factor 2 is the two polarizations), and with
+\begin{equation}s_y=\sum_p\sum_{k=2}^{8}\frac{d_{y,k}}{d}\,\xi_{p,k},\qquad s_z=\sum_p\sum_{k=2}^{8}\frac{d_{z,k}}{d}\,\xi_{p,k},\tag{18}\end{equation}
+\PB
+\noindent the correction is
+\begin{equation}\begin{pmatrix}\hat\delta_y\\\hat\delta_z\end{pmatrix}=\frac1{264\,\kappa_cd}\begin{pmatrix}14&8\\8&14\end{pmatrix}\begin{pmatrix}s_y\\s_z\end{pmatrix}.\tag{19}\end{equation}
+Eq.~(19) is a fixed weighted sum of the 14 residual phases: no iteration and no matrix inversion at run time. The final direction and angles are
+\begin{equation}\hat{\bm u}=\bm u_0+\hat{\bm\delta},\qquad\widehat{\mathrm{el}}=\arcsin\hat z_B,\quad\widehat{\mathrm{az}}=\operatorname{atan2}\!\Big(-\hat y_B,\sqrt{1-\hat y_B^2-\hat z_B^2}\Big),\tag{20}\end{equation}
+which inverts Eq.~(5). The refinement removes the grid quantisation and uses all 14 phase differences, but it is a linearisation: it is valid only while $\bm\delta$ is small, i.e.\ when the grid peak is on the right lobe. For the packet of Fig.~10 the refinement moves the estimate to $(-29.9^\circ,6.0^\circ)$, $7.3^\circ$ from the truth and thus \emph{worse} than the grid peak ($3.2^\circ$): when the residual phases deviate from the model by tens of degrees, as in this packet, the least-squares step fits that deviation and is not guaranteed to improve a single packet.
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 7:} Parameters of Section 5.1 (OLS).\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}p{3.2cm}p{11.0cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$q^c_{p,k}$, $a_k(\bm u)$ & calibrated phasor (Section~4.3) and plane-wave model phasor, Eq.~(12)\\
+$\bm u_0$, $\hat{\bm u}$ & grid direction with the highest beamformer power (initial point) and the final estimate $\bm u_0+\hat{\bm\delta}$\\
+$\xi_{p,k}$ & residual phase (rad) at $\bm u_0$; $k=1$ (reference) is excluded\\
+$\bm\delta$, $\hat{\bm\delta}$ & direction-cosine correction to the grid point and its least-squares estimate\\
+$\mathbf G$ & $14\times2$ matrix of the linear model, rows $\kappa_c(d_{y,k},d_{z,k})$\\
+$\kappa_c=2\pi/\lambda_c$ & wavenumber of data channel $c$ (rad/m); it has nothing to do with the $\sigma$-EC map $\kappa(\sigma)$ of Section~\ 11.3\\\bottomrule
+\end{tabular}
+\end{table}
+($\xi_{p,k}$ is not the input $\bm\psi$ of method B.)
+
+\textbf{Strength / weakness.} The grid search avoids the phase ambiguity of the long baselines and the refinement makes the estimate precise on LOS. The single plane-wave model degrades it on NLOS, all antennas and both polarizations have equal weight, and if the grid peak falls on a wrong lobe, which is more likely under NLOS, the refinement cannot recover from it.
+
+\subsection{MUSIC ($K=1$ source)}
+\textbf{Idea.} MUSIC (MUltiple SIgnal Classification, Schmidt [10]) separates the covariance of the array data into a signal subspace and a noise subspace. For one source the correct steering vector lies in the signal subspace, and is orthogonal to the noise subspace; the direction is the one whose steering vector is closest to the dominant eigenvector. Unlike OLS there is only one stage and no sub-grid refinement.
+
+\textbf{Stage 1: covariance of the two snapshots.} A packet gives two snapshots, the V and H vectors $\bm q_p=[q^c_{p,1},\dots,q^c_{p,8}]^\top$. Their sample covariance is the $8\times8$ matrix
+\begin{equation}\bm R=\frac12\sum_{p\in\{\mathrm V,\mathrm H\}}\bm q_p\bm q_p^{\mathsf H},\qquad R_{kl}=\frac12\sum_pq^c_{p,k}\,q^{c*}_{p,l}.\tag{21}\end{equation}
+Its diagonal is 1 (unit-modulus phasors). The element $R_{kl}$ is the average, over the two polarizations, of the measured phase difference between antennas $k$ and $l$: its phase is that difference, and its modulus is 1 only if V and H show the same difference. Figure~11 shows $\bm R$ for the packet of Fig.~10. The mean modulus of the off-diagonal elements is 0.75; the smallest value is for $A_1,A_6$ ($|R_{16}|\approx0.03$), where V and H disagree most. The phase pattern (b) has the same block structure\par\PB\noindent
+as the plane wave at the true direction (c), but differs from it by $46^\circ$ rms: this is the phase mismatch of Fig.~8 in a different form.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig11.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 11:} MUSIC stage 1 for the packet of Fig.~10. (a) Modulus and (b) phase of the covariance $\bm R$, Eq.~(21), antennas $A_1,\dots,A_8$. (c) Phase difference $\arg a_ka_l^*$ of the plane wave at the true direction. Script: \texttt{analysis/music\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{Stage 2: eigenvector of the covariance.} The eigen-decomposition of $\bm R$ is
+\begin{equation}\bm R=\bm E_s\bm\Lambda_s\bm E_s^{\mathsf H}+\bm E_n\bm\Lambda_n\bm E_n^{\mathsf H},\tag{22}\end{equation}
+where $\bm E_s=\bm e_1$ is the eigenvector of the largest eigenvalue $\lambda_1$ (one source: a signal subspace of dimension one) and $\bm E_n$ collects the other seven eigenvectors (noise subspace). With two snapshots $\operatorname{rank}\bm R\le2$, so $\lambda_1,\lambda_2$ are the only non-zero eigenvalues; $\lambda_2$ carries the energy that does not fit a single source (noise, multipath).
+
+\emph{Closed form.} Because $\bm R=\frac12\mathbf Q\mathbf Q^{\mathsf H}$ with $\mathbf Q=[\bm q_{\mathrm V}\ \bm q_{\mathrm H}]\in\mathbb C^{8\times2}$, its non-zero eigenvalues are those of the $2\times2$ matrix $\frac12\mathbf Q^{\mathsf H}\mathbf Q$. Its diagonal is $\frac12\|\bm q_p\|^2=4$ and its off-diagonal element is $\frac12c$, where
+\begin{equation}c=\bm q_{\mathrm V}^{\mathsf H}\bm q_{\mathrm H}=\sum_{k=1}^{8}q^{c*}_{\mathrm V,k}\,q^c_{\mathrm H,k},\qquad0\le|c|\le8.\tag{23}\end{equation}
+Hence, without any numerical eigen-solver,
+\begin{equation}\lambda_{1,2}=4\pm\tfrac12|c|,\qquad\frac{\lambda_1}{\lambda_2}=\frac{8+|c|}{8-|c|},\qquad\bm e_1=\frac{\bm q_{\mathrm V}+e^{-j\arg c}\,\bm q_{\mathrm H}}{\sqrt{2\,(8+|c|)}}.\tag{24}\end{equation}
+The eigenvector is the V phasor vector plus the H phasor vector, rotated by the phase $\arg c$ that aligns them. The complex number $c$ is the coherence between the two polarizations: if they agree ($|c|=8$) then $\lambda_2=0$ and $\bm e_1$ is exactly one phasor vector; if they disagree, $\lambda_2$ is large. For the packet of Fig.~10 (Fig.~12): $|c|=4.6$, $\lambda_1=6.31$, $\lambda_2=1.69$, $\lambda_1/\lambda_2=3.7$. The eigenvector lies between the V and the H phasors: it is a compromise, which agrees with the model at some antennas ($A_5$, $A_7$, $A_8$) and not at others ($A_2$, $A_6$).
+
+\PB
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig12.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 12:} MUSIC stage 2 for the packet of Fig.~10. (a) Eigenvalues of $\bm R$ (bars: eigen-solver; stars: closed form, Eq.~(24)). (b) Phase relative to $A_1$ of the V and H phasor vectors, of $\bm e_1$ and of the plane-wave model at the true direction (wrap removed).\end{minipage}
+\end{figure}
+
+\textbf{Stage 3: cost over the grid.} MUSIC maximises $1/\|\bm E_n^{\mathsf H}\bm a(\bm u)\|^2$. For a one-dimensional signal subspace and $\|\bm a\|^2=8$, using $\|\bm E_n^{\mathsf H}\bm a\|^2=\|\bm a\|^2-|\bm e_1^{\mathsf H}\bm a|^2$, this is equivalent to
+\begin{equation}\hat{\bm u}=\arg\min_{\bm u}C_{\mathrm M}(\bm u),\qquad C_{\mathrm M}(\bm u)=1-\frac{|\bm e_1^{\mathsf H}\bm a(\bm u)|^2}{\|\bm a(\bm u)\|^2},\tag{25}\end{equation}
+evaluated on the same direction grid; the minimiser is taken (no sub-grid step). Inserting Eq.~(24), $|\bm e_1^{\mathsf H}\bm a|^2=|\bm q_{\mathrm V}^{\mathsf H}\bm a+e^{j\arg c}\bm q_{\mathrm H}^{\mathsf H}\bm a|^2/(2(8+|c|))$: MUSIC with one source is a Bartlett fit, Eq.~(14), in which the two polarizations are first aligned in phase and added coherently, whereas the Bartlett sum of OLS adds their powers. Figure~13 shows the cost as a surface for the packet of Fig.~10: one broad basin (the large hill) with the minimum $C_{\min}=0.27$ at $(-31.5^\circ,3.0^\circ)$, $4.0^\circ$ from the truth (Bartlett peak: $3.2^\circ$), and a second, lower hill at large positive azimuth (cost about 0.55 at the edge of the field of view), the competing lobe of Fig.~10; it is separated from the main one by a ridge of high cost. The minimum is far from 0: no single plane wave explains this packet.
+
+\PB
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth]{fig13.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 13:} MUSIC stage 3 for the packet of Fig.~10: the cost $C_{\mathrm M}$, Eq.~(25), as a surface over the $1.5^\circ$ direction grid (plotted every $3^\circ$). The cost axis is inverted, so the best direction is the top of the hill; the map on the floor shows the same cost as contours. Orange: MUSIC minimum; circle: true direction (both markers are drawn above the surface on a stem, so that the peak does not hide them).\end{minipage}
+\end{figure}
+
+\textbf{Fit-quality features.} Two by-products measure how well one plane wave explains the packet: the ratio $\lambda_1/\lambda_2$ and the minimum cost $C_{\min}$ (small when the data match one plane wave). They are reused as quality features in Chapters~8 and~10.
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 8:} Parameters of Section 5.2 (MUSIC).\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}p{3.2cm}p{11.0cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$\bm q_p$, $\mathbf Q$ & calibrated phasors of the eight antennas for polarization $p$ (one snapshot each), and the $8\times2$ matrix of both\\
+$\bm R$ & $8\times8$ sample covariance of the two snapshots, Eq.~(21)\\
+$\bm E_s$, $\bm\Lambda_s$ & signal-subspace eigenvector $\bm e_1$ and eigenvalue $\lambda_1$\\
+$\bm E_n$, $\bm\Lambda_n$ & noise-subspace eigenvectors and eigenvalues\\
+$c$ & coherence of the V and H phasor vectors, Eq.~(23)\\
+$\bm a(\bm u)$ & plane-wave steering vector, Eq.~(12); $\|\bm a\|^2=8$\\
+$C_{\mathrm M}(\bm u)$ & MUSIC cost; 0 if $\bm a(\bm u)$ equals $\bm e_1$ (up to a phase)\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Strength / weakness.} The cost uses the whole $8\times8$ structure of the data and is insensitive to a common phase of the packet. In NLOS the data are a sum of several waves, $\bm e_1$ is a mixture and the minimum can move far from the true direction. With two snapshots the covariance estimate is poor and MUSIC cannot resolve two sources.
+
+\subsection{PDDA (propagator direct data approach, $K=1$)}
+\textbf{Idea.} The propagator direct data approach (PDDA) uses the \emph{propagator}, the linear relation between the reference antenna and the other antennas, which for one source is simply the data ratio to the reference element [15, 9]. For a single plane wave $a_1=1$, so the measured phasor of\par\PB\noindent
+element $k$ relative to $A_1$ \emph{is} $a_k(\bm u)$. PDDA fits that ratio on the direction grid, without a covariance matrix or an eigen-decomposition. Like MUSIC it has no sub-grid refinement.
+
+\textbf{Stage 1: data ratios.} The phasors $q^c_{p,k}$ are already relative to $A_1$ (Eq.~(11)). They are averaged over the two polarizations as a complex mean:
+\begin{equation}\bar x_k=\frac12\sum_{p\in\{\mathrm V,\mathrm H\}}q^c_{p,k},\qquad k=2,\dots,8.\tag{26}\end{equation}
+\emph{Closed form.} Write $\varphi_{\mathrm V,k},\varphi_{\mathrm H,k}$ for the phases of the two phasors and $\Delta_k=\varphi_{\mathrm V,k}-\varphi_{\mathrm H,k}$. Then
+\begin{equation}|\bar x_k|=|\cos(\Delta_k/2)|,\qquad\arg\bar x_k=\tfrac12(\varphi_{\mathrm V,k}+\varphi_{\mathrm H,k})\ \ (+\pi\text{ if }\cos(\Delta_k/2)<0).\tag{27}\end{equation}
+The ratio is the mean phase of the two polarizations, with a modulus that is 1 only if V and H agree and falls to 0 if they are opposite. The model phasors have unit modulus. Figure~14 shows the ratios of the packet of Fig.~10: the V and H phasors differ a lot (median $|\Delta_k|=104^\circ$, largest $177^\circ$), so the mean modulus is only 0.61; at $A_6$ the two phasors are almost opposite and $|\bar x_6|=0.03$, while $A_5$, $A_7$ and $A_8$ are above 0.88.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig14.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 14:} PDDA stage 1 for the packet of Fig.~10. (a) V and H phasors (thin lines) of antennas $A_2,\dots,A_8$, their mean $\bar x_k$ (diamonds), and the model phasor $a_k$ at the true direction (circles); the dashed segments are the distances $|\bar x_k-a_k|$ whose squares form the cost at the true direction. (b) Modulus $|\bar x_k|$ and its closed form $|\cos(\Delta_k/2)|$, Eq.~(27). Script: \texttt{analysis/pdda\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{Stage 2: cost over the grid.} On the same direction grid the direction minimises the squared complex distance between the data and the model ratios:
+\begin{equation}\hat{\bm u}=\arg\min_{\bm u}C_{\mathrm P}(\bm u),\qquad C_{\mathrm P}(\bm u)=\sum_{k=2}^{8}\big|\bar x_k-a_k(\bm u)\big|^2.\tag{28}\end{equation}
+\emph{Equivalent form.} Since $|a_k|=1$, $C_{\mathrm P}(\bm u)=\sum_k|\bar x_k|^2+7-2\sum_k|\bar x_k|\cos\big(\arg\bar x_k-\arg a_k(\bm u)\big)$. The first two terms do not depend on $\bm u$, so PDDA maximises the \emph{weighted cosine fit}
+\begin{equation}\hat{\bm u}=\arg\max_{\bm u}\sum_{k=2}^{8}|\bar x_k|\,\cos\big(\arg\bar x_k-\arg a_k(\bm u)\big)=\arg\max_{\bm u}\operatorname{Re}\sum_{k=2}^{8}\bar x_k\,a_k^*(\bm u),\tag{29}\end{equation}
+in which every antenna votes with the weight $|\bar x_k|$: an element where V and H disagree has a small weight and little influence. In contrast to the Bartlett sum, Eq.~(14), the real part is taken instead of the squared modulus, so a common phase is \emph{not} removed: the phases are fitted relative\par\PB\noindent
+to $A_1$, which is why PDDA depends on the reference element. For the packet of Fig.~10 the minimum is $C_{\min}=2.73$ at $(-28.5^\circ,1.5^\circ)$, $5.8^\circ$ from the truth (Bartlett peak: $3.2^\circ$, MUSIC: $4.0^\circ$); the cost at the true direction is 2.94. Figure~15 shows why, in the form of Eq.~(29): the votes $|\bar x_k|\cos(\arg\bar x_k-\arg a_k)$ of the seven antennas. The antennas $A_5$, $A_7$ and $A_8$ carry $73\,\%$ of the total vote at the minimum, because they have large weights ($|\bar x_k|>0.88$) and small phase errors at both directions; $A_6$ has a weight of 0.03 and does not count, although its phase error is large ($-72^\circ$ at the truth). The sum of the votes is 3.78 at the PDDA minimum and 3.67 at the true direction. The difference of 0.11 is the whole cost difference ($2\times0.11=0.22=2.94-2.73$): the estimate moves away from the truth because the weakly weighted antennas $A_2$ and $A_4$ fit better at the shifted direction (votes $+0.09$ and $+0.06$), more than $A_3$ loses ($-0.08$; its phase error grows to $44^\circ$) and $A_5$ gains ($+0.04$).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig15.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 15:} PDDA stage 2 for the packet of Fig.~10: the fit of Eq.~(29) antenna by antenna. (a) Vote $|\bar x_k|\cos(\arg\bar x_k-\arg a_k)$ of antenna $k$ at the true direction (black) and at the PDDA minimum (orange); the grey bar is the weight $|\bar x_k|$, the largest possible vote. (b) The phase errors $\arg\bar x_k-\arg a_k$ behind the votes. Script: \texttt{analysis/pdda\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{Summing the votes and taking the maximum.} Figure~15 shows the votes for two directions only. PDDA evaluates them for every direction $\bm u$ of the grid, adds the seven votes to the total vote $S(\bm u)=\sum_{k=2}^{8}|\bar x_k|\cos(\arg\bar x_k-\arg a_k(\bm u))$, and takes the direction with the largest $S$, which is the one with the smallest cost, $C_{\mathrm P}=\sum_k|\bar x_k|^2+7-2S$. Figure~16 follows this for the packet of Fig.~10. In panel (a) the votes of six candidate directions are stacked and summed: the true direction gives $S=3.67$, the PDDA winner at $(-28.5^\circ,1.5^\circ)$ gives $3.78$, and moving the candidate $15^\circ$ or $30^\circ$ in azimuth lowers the sum to $3.03$ and $1.51$ because the model phases of the heavily weighted antennas no longer match (at $+30^\circ$ the votes of $A_3$, $A_4$ and $A_5$ turn negative). Panel (b) shows $S(\bm u)$ over the whole grid: the highest point is the estimate; its coordinates $(y_B,z_B)$ are converted to azimuth and elevation, and nothing is refined afterwards. A second, lower hill at large positive azimuth reaches $S=3.25$ at the edge of the field of view, not far below the winner ($3.78$): on this packet PDDA separates the two lobes by only $0.5$ in $S$, i.e.\ $1.1$ in the cost $C_{\mathrm P}$.
+
+\PB
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig16.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 16:} PDDA: summing the votes and the final estimate for the packet of Fig.~10. (a) Votes of $A_2,\dots,A_8$ stacked for six candidate directions (diamond: their sum $S$); the winner has the largest sum. (b) Total vote $S(\bm u)$ over the $1.5^\circ$ direction grid (plotted every $3^\circ$) with the candidates of (a) marked (the markers are drawn $0.45$ above the surface on a stem, so that none is hidden by it); the highest point is the PDDA estimate. Script: \texttt{analysis/pdda\_fig.py}.\end{minipage}
+\end{figure}
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 9:} Parameters of Section 5.3 (PDDA).\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}p{3.2cm}p{11.0cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$q^c_{p,k}$ & calibrated unit-modulus phasor relative to $A_1$, polarization $p$, antenna $k$\\
+$\bar x_k$ & data ratio (propagator element) of antenna $k$, averaged over V and H, Eq.~(26)\\
+$\Delta_k$ & phase difference between the V and the H phasor of antenna $k$\\
+$a_k(\bm u)$ & model ratio, Eq.~(12)\\
+$C_{\mathrm P}(\bm u)$ & squared distance between data and model ratios, summed over $k=2,\dots,8$, Eq.~(28)\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Strength / weakness.} PDDA is the cheapest of the three but depends on $A_1$: an error in the reference element enters every ratio. It assumes one plane wave and degrades on NLOS.
+
+\subsection{Comparison of OLS, MUSIC and PDDA}
+OLS, MUSIC and PDDA ask the same question of the same phasors: which plane-wave direction $\bm u$ makes the steering vector $\bm a(\bm u)$ look most like the packet? They differ in what is compared and in how the answer is found.
+
+\PB
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 10:} Comparison of OLS, MUSIC and PDDA on the same measurement.\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{2.6cm}p{3.4cm}p{3.4cm}p{3.4cm}@{}}\toprule
+ & OLS & MUSIC & PDDA\\\midrule
+Compares $\bm a(\bm u)$ with & all 16 phasors, summed in power & dominant eigenvector of $\bm R$ & averaged ratios $\bar x_k$ to $A_1$\\
+Stages & Bartlett peak, then linear refinement & eigenvector, then grid search & antenna votes, then grid search\\
+Closed form & refinement matrix $(14,-8;-8,14)$ & eigenvalues $4\pm|c|/2$ & $|\bar x_k|=|\cos(\Delta/2)|$\\
+Needs reference $A_1$ & yes & no & yes\\
+Final answer & off the grid & on the $1.5^\circ$ grid & on the $1.5^\circ$ grid\\
+Median LOS error (LOPO) & $11.2^\circ$ & $10.5^\circ$ & $10.6^\circ$\\
+Median NLOS error (LOPO) & $30.9^\circ$ & $31.6^\circ$ & $31.8^\circ$\\
+Fails when & NLOS, wrong lobe & NLOS (mixture eigenvector) & NLOS; error in $A_1$\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{One packet seen by all three.} Figure~17 applies the three estimators to the packet of the previous sections (packet 5354, $\mathrm{az}=-34.1^\circ$, $\mathrm{el}=0^\circ$). Panel (a) shows where each puts its answer and the region where its fit is above $80\%$ and $50\%$ of the best value. The three regions are of similar size around one centre; the answers lie a few degrees apart inside them. The OLS grid peak is $3.2^\circ$ from the truth and its linear refinement ends at $7.3^\circ$, MUSIC at $4.0^\circ$ and PDDA at $5.8^\circ$ (panel b). For a single packet this ranking means little: the differences are smaller than the width of the peak, and over all LOS packets the medians are within $0.7^\circ$. Panel (c) gives the highest value at least $40^\circ$ away from the winner as a fraction of the winner: $0.65$ (OLS), $0.61$ (MUSIC) and $0.86$ (PDDA). The PDDA vote is the flattest, so a small distortion of the phases is the most likely to move its maximum to another lobe.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig17.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 17:} OLS, MUSIC and PDDA on one packet (packet 5354). (a) Estimates ($+$ OLS after refinement, dot: its grid peak, $\times$ MUSIC, $\star$ PDDA), true direction (circle), and contours at 0.8 (solid) and 0.5 (dashed) of the normalised fit: Bartlett power, $1-C_M$ and total PDDA vote $S$. (b) 2D angle error. (c) Highest value $\ge40^\circ$ from the winner divided by the winner. Script: \texttt{analysis/compare\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{What the comparison says.} The three share the model and therefore the failure: they cannot tell an offset or a reflection from a direction, and on NLOS they are equally poor (median $31$--$32^\circ$, 90th percentile $84$--$90^\circ$; Table~12). They differ in cost: PDDA needs no eigen-decomposition and no refinement, MUSIC the $2\times2$ eigenvector of one packet, OLS the grid and a $2\times2$ solve. Only OLS returns an angle off the grid, and only MUSIC does not depend on $A_1$.
+\PB
+\begin{checkbox}[Check yourself]
+(1) Which of the three depends on the reference antenna, and why? (2) Why do the three give almost the same median error although their costs differ? (3) Which estimators use no steering vector (next subsection)?
+\end{checkbox}
+
+\subsection{Learning-based estimators: RBF and RFF}
+\textbf{Idea.} The physics-based estimators fit the single plane-wave model and fail when reflections distort the phases. RBF and RFF instead learn the map from the calibrated phases to the direction directly from labelled packets, without assuming a model of the wavefront. Both are regressions in a feature space of fixed non-linear functions with a ridge-regularised linear output layer, so training is a single linear solve; they differ in how the non-linear features are built. They need no steering vector and no reference antenna model: the training packets carry the information that OLS, MUSIC and PDDA take from Eq.~(12). Three stages: (1) the phases become a 28-dimensional feature vector and the direction a pair of direction cosines; (2) a fixed non-linear map spreads the features into $M$ values (RBF: bumps, RFF: random cosines); (3) one ridge regression maps those values to the direction cosines, which are converted to $(\mathrm{az},\mathrm{el})$ with Eq.~(5). The figures of this section follow one \emph{NLOS} packet, because the NLOS case is where the plane-wave model fails and the learning-based estimators are of interest\ (Table~12): packet 60 (anchor .103 at $(0,0)\,$m, tag at $(0,0.839)\,$m, $\mathrm{az}=0^\circ$, $\mathrm{el}=-17.9^\circ$), with its tag position held out (training: all packets of the other positions), which is one leave-one-position-out fold. The packet was chosen, not drawn at random: among the NLOS packets with a direction away from the boresight it is one for which both models are within $9^\circ$ while the grid peak of the plane-wave fit is more than $25^\circ$ off. Such packets are rare: of the 2\,285 NLOS packets with a direction away from the boresight (all eight folds), 10 have both models within $9^\circ$ and 6 of these also have the grid peak more than $25^\circ$ off. The typical packet is described by the medians given with Fig.~23.
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 11:} Parameters of Section 5.5 (RBF and RFF).\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{0.95}
+\begin{tabular}{@{}p{3.2cm}p{11.0cm}@{}}\toprule
+Symbol & Meaning\\\midrule
+$\bm f\in\mathbb R^{28}$ & feature vector of one packet, Eq.~(30)\\
+$\bm t=(y_B,z_B)^\top$ & target: direction cosines of the geometric reference; $\hat{\bm t}$ is the model output\\
+$\bm\varphi(\bm f)$, $M$ & non-linear feature vector and its length ($M=300$ for RBF, $M=D=1500$ for RFF)\\
+$\bm\Phi$, $\bm T$ & stacked training features ($N_{\mathrm{tr}}\times M$) and targets ($N_{\mathrm{tr}}\times2$)\\
+$\hat{\bm W}$ & output weights ($M\times2$), the only trained parameters\\
+$\lambda$ & ridge penalty, $10^{-2}$ for both models (not tuned)\\
+$\bm c_m$ & RBF centre, a $k$-means cluster centre of the training features\\
+$s_c$ & RBF width: root of the mean squared distance of a centre to its 5 nearest other centres\\
+$D$ & number of random Fourier features, 1500\\
+$\bm w_j$, $b_j$ & random frequency vector and phase of feature $j$ (fixed after drawing; not the regression weights)\\
+$s$ & Gaussian kernel width of RFF (median heuristic)\\
+$\mathcal K(\cdot,\cdot)$ & Gaussian kernel approximated by $\bm\phi^\top\bm\phi$\\
+$N_{\mathrm{tr}}$ & number of training packets (the packets of the seven training positions in each LOPO fold)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\PB
+\textbf{Stage 1: features and targets.} The calibrated phasors $q^c_{p,k}$ (Section~4.3) are used as angles. Taking the cosine and sine of each phase avoids the discontinuity of the phase at $\pm\pi$, the standard way of presenting a circular variable to a regression model [13]:
+\begin{equation}\bm f=\big[\cos\arg q^c_{p,k},\ \sin\arg q^c_{p,k}\big]_{p\in\{\mathrm V,\mathrm H\},\,k=2,\dots,8}\in\mathbb R^{28}.\tag{30}\end{equation}
+There are 2 polarizations $\times$ 7 antennas (the reference $A_1$ is 1 by construction and carries no information) $\times$ 2 (cosine, sine) $=28$ values, all in $[-1,1]$, so no extra standardisation is applied. It is not the 82 I/Q samples: those are first averaged to one phasor per antenna and polarization (Section~3.2).
+
+\textbf{Targets.} The target is the pair of direction cosines $\bm t=(y_B,z_B)^\top$ of the geometric reference, Eqs.~(7) and~(5). They are smooth and free of the azimuth wrap-around and of the large Jacobian of the angles near the horizon. All anchors are pooled (they share the same orientation, and the per-anchor calibration removes the hardware differences). LOS and NLOS packets are used together, with geometric labels, so the models never receive the LOS/NLOS flag.
+
+Figure~18 shows both for the example packet. The features of one packet are a point of the 28-dimensional cube; the target lies on the unit disc. In the training set of this fold there are only eight distinct directions, and the true direction of packet 60 ($\mathrm{az}=0^\circ$, $\mathrm{el}=-17.9^\circ$) is not one of them: the nearest training direction is $16^\circ$ away. The model has to interpolate.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig18.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 18:} Learning-based estimators, stage 1, for the NLOS packet 60 (anchor .103 at $(0,0)\,$m, tag at $(0,0.839)\,$m) with its tag position held out. (a) The 28 features of Eq.~(30): cosine (plain) and sine (hatched) of the calibrated phase of $A_2,\dots,A_8$, V (blue) and H (red). (b) The target: direction cosines $(y_B,z_B)$ of the 6\,438 training packets (grey; eight distinct directions), of the held-out position (green) and of this packet (circle). Script: \texttt{analysis/learn\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{Stage 2: the non-linear features.} Both models replace the feature vector $\bm f$, i.e.\ Eq.~(30), by $M$ fixed non-linear functions $\bm\varphi(\bm f)$ and differ only here.
+
+\textbf{RBF network.} A radial basis function (RBF) network [21, 22, 1] places Gaussian bumps at representative points of the training data. The centres $\{\bm c_m\}_{m=1}^{M}$, $M=300$, are the cluster centres of $k$-means [23] on the training features, one random initialisation. The common width $s_c$ is set from the spacing of the centres: $s_c^2$ is the mean, over all centres, of the squared distance to the 5 nearest other centres (one scalar for all units). The features are
+\begin{equation}\varphi_m(\bm f)=\exp\!\Big(-\frac{\|\bm f-\bm c_m\|^2}{2s_c^2}\Big),\qquad m=1,\dots,M,\tag{31}\end{equation}
+and the output weights follow Eq.~(34) with $M=300$. A bump responds most strongly to inputs near its centre. With this width, however, the bumps are not local (Figures 20 and 21): $s_c\approx2.7$ in the 28-dimensional feature space, comparable to the distance of a packet to its nearest centre,\par\PB\noindent
+so most bumps respond to every packet. The network therefore acts as a smooth global kernel regression rather than a local look-up; only for inputs several $s_c$ away from all centres do the activations, and with them the output, tend to zero.
+
+Figure~19 draws the network for the example packet (NLOS packet 60, position $(0,0.839)\,$m held out) as a graph: the 28 features on the left, the bumps in the middle and the two outputs on the right. A bump is a node whose value is the Gaussian of the distance between $\bm f$ and its centre; for this packet the nearest centre is at $1.04\,s_c$ and the highest activation is 0.58, so 296 of the 300 bumps are above 0.1 and every output is the sum of a very large number of small terms. The 8 bumps with the largest contributions to $(\hat y_B,\hat z_B)$ are drawn; for $\hat z_B$ their terms add to $-1.04$ and the other 292 to $+0.80$, giving the prediction $-0.24$ against the true $-0.31$ (for $\hat y_B$: $+0.30$ and $-0.36$, giving $-0.06$ against $0.00$). The output is a small difference of large terms, as in Fig.~21. It converts to $\mathrm{az}=3^\circ$, $\mathrm{el}=-14^\circ$, $5.3^\circ$ from the truth.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig19.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 19:} The RBF network as a graph for NLOS packet 60 with its tag position $(0,0.839)\,$m held out. Left: the 28 features $\bm f$ (colour: value; V/H: polarization). Middle: 8 of the 300 Gaussian bumps $\varphi_m$ (colour and number: activation; label: distance $d$ of $\bm f$ to the centre $\bm c_m$ in units of $s_c$); the 292 others are collapsed into one box (dashed lines: sum of their terms). Right: the outputs $\hat y_B,\hat z_B$ with the terms $\varphi_m\hat W_m$ as lines (width: size, red: positive, blue: negative), the predicted and the true value, and the resulting angles. Script: \texttt{analysis/learn\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{The clustering step on the data.} Figure~20 shows the 300 $k$-means clusters of the training features, with position $(0,0.839)\,$m held out, the fold of the example packet (6\,438 training packets; the centres are re-fitted in each fold). The clustering uses the features only; the angles and the
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig20.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 20:} $k$-means clustering of the RBF training features (position $(0,0.839)\,$m held out). (a) Number of training packets per cluster (dashed: median). (b) Each cluster at the mean true azimuth and elevation of its packets, marker size proportional to the cluster size, colour showing the share of NLOS packets. (c) Number of distinct tag positions among the packets of a cluster.\end{minipage}
+\end{figure}\par\PB\noindent
+LOS/NLOS label are shown afterwards to see what the clusters represent. (i) The clusters are small: median 18 packets (range 5--152), none empty. (ii) The true angles are discrete. There are only 12 (position, anchor) combinations in the training set, with only 8 distinct angles, so the clusters in panel (b) fall on a few spots (a cross around $0^\circ$ azimuth and elevation, with arms towards $\pm34^\circ$); the within-cluster spread of the true azimuth is $0^\circ$ for most clusters (median $0^\circ$, mean $3.9^\circ$, against $17^\circ$ for all packets) simply because every packet of one position and anchor has the same geometric angle. (iii) The clusters are largely pure in channel type and position: 128 of 300 are more than 90\% NLOS and 66 less than 10\% NLOS (the training set is 48\% NLOS), and 108 clusters contain packets of a single position (104 of a single position--anchor combination), the median being two. The phase features therefore separate LOS from NLOS and one position from another better than they separate angles; the clusters are a map of the position and channel conditions seen in training, so a model trained on these features can only generalise to a new position by interpolating between these few directions (Limits, below). (iv) The width follows from the spacing: the nearest other centre is at $0.36$--$1.25\,s_c$ (median $0.89\,s_c$) for $s_c=2.69$.
+
+\textbf{The RBF on the data.} Figure~21 shows the trained model for the same held-out position $(0,0.839)\,$m (all other settings as in the LOPO evaluation). Three observations. (i) The width is
+\begin{figure}[b]\centering
+\includegraphics[width=\textwidth]{fig21.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 21:} RBF network with held-out position $(0,0.839)\,$m. (a) The 30 largest bump activations of the LOS packet closest to the median LOS error and of the example NLOS packet 60. (b) Contributions $\varphi_m\hat W_{m,z}$ of the 15 largest bumps to $\hat z_B$ of packet 60; the contributions of all 300 bumps sum to $\hat z_B=-0.24$ (true $-0.31$). (c) Largest bump activation of every held-out packet against its 2D angle error.\end{minipage}
+\end{figure}\par\PB\noindent
+$s_c\approx2.7$ in every fold (range 2.64--2.71); the held-out packets lie at a median distance of $0.80\,s_c$ (LOS) and $1.12\,s_c$ (NLOS) from the nearest centre, and on average 292 of the 300 bumps have an activation above 0.1 for a packet (range 248--300). (ii) Consequently the output is a near-cancellation of large terms: in panel (b) the 15 largest contributions to $\hat z_B$ sum to $+0.63$ and the remaining 285 bumps to $-0.87$, giving $-0.24$. This is the behaviour of ridge regression with strongly overlapping features, and it also means that individual weights are not interpretable. (iii) The activation is higher for LOS than for NLOS packets (panels a, c: median largest activation 0.73 against 0.54 at this position; packet 60 has 0.58, a typical NLOS value), and it is related to the error: the Spearman correlation between the largest activation and the 2D error is $-0.46$ pooled over all eight folds ($-0.59$ within LOS, $-0.22$ within NLOS) and negative at seven of eight positions ($-0.20$ to $-0.58$; at the position of this figure it is $-0.20$ pooled, but $+0.27$ within LOS and within NLOS, so here it only reflects the LOS/NLOS difference, and at $(0.839,1.763)\,$m it is $+0.01$). A low largest activation thus indicates, on average, that the packet is dissimilar to the training packets and is a cheap, ground-truth-free ranking measure for the RBF error. It is partly the LOS/NLOS difference (pooled value), it was not tested as an input of the trust flag, and it is a different quantity from the raw RBF predictive variance, which had no rank information (Spearman 0.05, Section~9.4).
+
+\textbf{Random Fourier features (RFF).} Random Fourier features [4] approximate a Gaussian-kernel regression without storing the training data. The kernel $\mathcal K(\bm f,\bm f')=\exp(-\|\bm f-\bm f'\|^2/(2s^2))$ is approximated by $D=1500$ random cosine features
+\begin{equation}\phi_j(\bm f)=\sqrt{\tfrac2D}\cos(\bm w_j^\top\bm f+b_j),\quad\bm w_j\sim\mathcal N(\bm 0,s^{-2}\bm I_{28}),\quad b_j\sim\mathcal U[0,2\pi],\qquad j=1,\dots,D,\tag{32}\end{equation}
+so that $\bm\phi(\bm f)^\top\bm\phi(\bm f')\approx\mathcal K(\bm f,\bm f')$, and Eq.~(34) is used with $M=D$.\par\nopagebreak\vspace{-3pt}
+\textbf{Why these distributions and the factor $\sqrt{2/D}$.} The construction of Rahimi and Recht [4] rests on Bochner's theorem [19]: a shift-invariant kernel is the expected value of $\cos(\bm w^\top(\bm f-\bm f'))$ when $\bm w$ is drawn from the Fourier transform of the kernel. For the Gaussian kernel with width $s$ that transform is the Gaussian $\mathcal N(\bm 0,s^{-2}\bm I)$, so each entry of $\bm w_j$ has variance $1/s^2$: a large $s$ gives small frequencies and smooth features, a small $s$ fast-varying ones. With a phase $b$ uniform on $[0,2\pi]$ and the product-to-sum identity,
+\begin{equation}\mathbb E\big[2\cos(\bm w^\top\bm f+b)\cos(\bm w^\top\bm f'+b)\big]=\mathbb E\big[\cos(\bm w^\top(\bm f-\bm f'))\big]=\mathcal K(\bm f,\bm f').\tag{33}\end{equation}
+The factor 2 compensates the $\frac12$ of the identity and the factor $1/D$ averages over the $D$ features, which gives $\bm\phi^\top\bm\phi'=\frac2D\sum_j\cos(\bm w_j^\top\bm f+b_j)\cos(\bm w_j^\top\bm f'+b_j)\approx\mathcal K$; it is split as $\sqrt{2/D}$ between the two feature vectors. The square root multiplies the cosine and does not contain it. The approximation improves with $D$; $D=1500$ is close to the kernel for the present purpose. The width $s$ is the median heuristic: $s^2$ is half the median squared pairwise distance of 600 random training packets [31]; it is not the RBF width $s_c$. The $\bm w_j$ and $b_j$ are drawn once with a fixed seed and are not trained, so the model is linear in the weights and equivalent to Gaussian-kernel ridge regression without a kernel matrix over all training packets. The Bayesian treatment of\ Section~7.1 therefore applies exactly, which is why RFF (not RBF) is used for the uncertainty analysis.
+
+Figure~22 checks the construction on the data of this fold: with $D=1500$ the inner product of the features reproduces the Gaussian kernel with an rms error of 0.03 (kernel values lie between 0.15 and 1), and the error falls as $D^{-1/2}$.
+
+\PB
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig22.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 22:} Learning-based estimators, stage 2: the random Fourier features. (a) Product $\bm\phi(\bm f)^\top\bm\phi(\bm f')$ against the Gaussian kernel for 4\,000 random pairs of training packets ($D=1500$, $s^2$ from the median heuristic; line: equality). (b) Root-mean-square error of the approximation against $D$; dashed: $D^{-1/2}$. Script: \texttt{analysis/learn\_fig.py}.\end{minipage}
+\end{figure}
+
+\textbf{Stage 3: the ridge solution and the prediction.} Both models are of the form
+\begin{equation}\hat{\bm t}(\bm f)=\bm\varphi(\bm f)^\top\hat{\bm W},\qquad\hat{\bm W}=(\bm\Phi^\top\bm\Phi+\lambda\bm I)^{-1}\bm\Phi^\top\bm T,\tag{34}\end{equation}
+where $\bm\varphi(\bm f)\in\mathbb R^M$ is the vector of fixed non-linear features, $\bm\Phi\in\mathbb R^{N_{\mathrm{tr}}\times M}$ stacks $\bm\varphi(\bm f_i)^\top$ for all training packets, $\bm T\in\mathbb R^{N_{\mathrm{tr}}\times2}$ stacks the targets, $\hat{\bm W}\in\mathbb R^{M\times2}$ is the matrix of output weights (one column per direction cosine) and $\lambda=10^{-2}$ is the ridge penalty [20]. There is no intercept and no back-propagation: the hidden features are fixed and only $\hat{\bm W}$ is solved.
+
+\PB
+\begin{proofbox}[Proof of Eq.~(34): the ridge solution and the prediction]
+\textbf{Claim.} Among all weight matrices $W\in\mathbb R^{M\times 2}$, the unique minimiser of the penalised squared error
+\begin{equation*}
+J(W)=\|T-\Phi W\|_F^2+\lambda\|W\|_F^2,\qquad \lambda>0,
+\end{equation*}
+is $\hat W=(\Phi^\top\Phi+\lambda I)^{-1}\Phi^\top T$, and the prediction for a packet with features $\varphi(f)$ is $\hat t(f)=\varphi(f)^\top\hat W$.
+
+\textbf{Step 1: the two outputs decouple.} The squared Frobenius norm is the sum of the squared norms of the columns. With $T=[\mathbf t_1\ \mathbf t_2]$ and $W=[\mathbf w_1\ \mathbf w_2]$ (the two direction cosines $y_B,z_B$),
+$J(W)=\sum_{k=1}^{2}\big(\|\mathbf t_k-\Phi\mathbf w_k\|^2+\lambda\|\mathbf w_k\|^2\big)$.
+Each term contains only $\mathbf w_k$, so each column is minimised separately. Drop the index $k$ and write $\mathbf t,\mathbf w$.
+
+\textbf{Step 2: set the gradient to zero.} Expand the square, using $\mathbf w^\top\Phi^\top\mathbf t=\mathbf t^\top\Phi\mathbf w$:
+\begin{equation*}
+J(\mathbf w)=\mathbf t^\top\mathbf t-2\,\mathbf w^\top\Phi^\top\mathbf t+\mathbf w^\top(\Phi^\top\Phi+\lambda I)\,\mathbf w .
+\end{equation*}
+With $\nabla_{\mathbf w}(\mathbf w^\top\mathbf b)=\mathbf b$ and $\nabla_{\mathbf w}(\mathbf w^\top A\mathbf w)=2A\mathbf w$ for symmetric $A$,
+\begin{equation*}
+\nabla_{\mathbf w}J=-2\Phi^\top\mathbf t+2(\Phi^\top\Phi+\lambda I)\mathbf w=0
+\;\Longrightarrow\;(\Phi^\top\Phi+\lambda I)\,\hat{\mathbf w}=\Phi^\top\mathbf t
+\;\Longrightarrow\;\hat{\mathbf w}=(\Phi^\top\Phi+\lambda I)^{-1}\Phi^\top\mathbf t .
+\end{equation*}
+
+\textbf{Step 3: the solution exists, is unique and is the minimum.} For any $\mathbf v\neq0$, $\mathbf v^\top(\Phi^\top\Phi+\lambda I)\mathbf v=\|\Phi\mathbf v\|^2+\lambda\|\mathbf v\|^2\ge\lambda\|\mathbf v\|^2>0$. Hence $A=\Phi^\top\Phi+\lambda I$ is positive definite, so it is invertible, and the Hessian $2A$ of $J$ is positive definite: $J$ is strictly convex and the stationary point is its only, global minimum. This is the role of the penalty. Without it $\Phi^\top\Phi$ may be singular: it has rank at most $\min(N_{\mathrm{tr}},M)$ and, for the correlated features here, many eigenvalues close to zero, which would make the weights huge and unstable. Adding $\lambda$ lifts every eigenvalue $s_j$ of $\Phi^\top\Phi$ to $s_j+\lambda\ge\lambda$.
+
+\textbf{Step 4: stack the columns.} Putting the two solutions side by side gives $\hat W=[\hat{\mathbf w}_1\ \hat{\mathbf w}_2]=(\Phi^\top\Phi+\lambda I)^{-1}\Phi^\top T$, which is Eq.~(34).
+
+\textbf{Step 5: the prediction.} The hidden features $\varphi(f)$ are fixed (RBF bumps with $k$-means centres, or RFF cosines with drawn $\mathbf w_j,b_j$), so the model is linear in the weights: for a new packet the two outputs are the two entries of the row vector $\varphi(f)^\top\hat W$, i.e.\ $\hat t(f)=\varphi(f)^\top\hat W$. There is no intercept and no back-propagation, only the linear solve of Step 2.
+
+\textbf{Two equivalent readings.}
+\emph{(a) Shrinkage.} With the eigen-decomposition $\Phi^\top\Phi=\sum_j s_j\mathbf u_j\mathbf u_j^\top$ the solution is $\hat{\mathbf w}=\sum_j\frac{1}{s_j+\lambda}\mathbf u_j\mathbf u_j^\top\Phi^\top\mathbf t$: directions with $s_j\gg\lambda$ (well covered by the training data) are fitted almost without shrinkage, directions with $s_j\ll\lambda$ are suppressed. The number of directions that are effectively used is $\sum_j s_j/(s_j+\lambda)$ (1\,260 for $\lambda=10^{-2}$).
+\emph{(b) Bayesian.} Minimising $J$ is the same as maximising the posterior $p(\mathbf w\mid\text{data})\propto\exp\!\big(-\tfrac\beta2\|\mathbf t-\Phi\mathbf w\|^2-\tfrac\alpha2\|\mathbf w\|^2\big)=\exp\!\big(-\tfrac\beta2[\|\mathbf t-\Phi\mathbf w\|^2+\lambda\|\mathbf w\|^2]\big)$ with $\lambda=\alpha/\beta$. The ridge solution is therefore the posterior mean $\hat{\mathbf w}$ of Eq.~(35) below; the Bayesian view adds only the covariance $\beta^{-1}A^{-1}$.
+
+\smallskip\noindent\textbf{Note (why this is an eigen-decomposition).} $\Phi^\top\Phi$ is symmetric and positive semi-definite ($\mathbf v^\top\Phi^\top\Phi\mathbf v=\|\Phi\mathbf v\|^2\ge0$), so by the spectral theorem it has orthonormal eigenvectors $\mathbf u_j$ and eigenvalues $s_j\ge0$: $\Phi^\top\Phi=\sum_js_j\mathbf u_j\mathbf u_j^\top$, and indeed $\Phi^\top\Phi\,\mathbf u_k=s_k\mathbf u_k$. With $I=\sum_j\mathbf u_j\mathbf u_j^\top$ this gives $A=\sum_j(s_j+\lambda)\mathbf u_j\mathbf u_j^\top$ and $A^{-1}=\sum_j\mathbf u_j\mathbf u_j^\top/(s_j+\lambda)$: $A$ only rescales each direction $\mathbf u_j$ by $s_j+\lambda$ (used in Eq.~(41)).
+\end{proofbox}
+
+\textbf{The ridge solution of the RFF with $\beta$ and $A$.} For the RFF the same solution has a probabilistic reading, derived in\ Section~7.1. Take one direction cosine $t$ and the model $t=\bm w^\top\bm\phi(\bm f)+\varepsilon$ with noise $\varepsilon\sim\mathcal N(0,\beta^{-1})$ ($\beta$ is the noise precision, the inverse variance) and a Gaussian prior $\bm w\sim\mathcal N(\bm 0,\alpha^{-1}\bm I_D)$ on the $D=1500$ weights ($\alpha$ is the prior precision). Then the posterior of $\bm w$ is Gaussian,\par\PB\noindent
+\begin{equation}\bm w\mid\text{data}\ \sim\ \mathcal N\!\big(\hat{\bm w},\,\beta^{-1}\bm A^{-1}\big),\qquad\bm A=\bm\Phi^\top\bm\Phi+\lambda\bm I,\qquad\lambda=\frac\alpha\beta,\qquad\hat{\bm w}=\bm A^{-1}\bm\Phi^\top\bm t,\tag{35}\end{equation}
+so the posterior mean $\hat{\bm w}$ is exactly one column of $\hat{\bm W}$ in Eq.~(34): the ridge penalty is the ratio of the prior precision to the noise precision, $\lambda=\alpha/\beta=10^{-2}$, and $\bm A$ is the matrix that is inverted in the training step. The matrix $\bm A$ also carries the uncertainty. For a new packet with feature vector $\bm\phi_*=\bm\phi(\bm f_*)$ the prediction is $\hat t_*=\hat{\bm w}^\top\bm\phi_*$ with variance
+\begin{equation}\mathrm{var}(t_*)=\beta^{-1}\big(1+\bm\phi_*^\top\bm A^{-1}\bm\phi_*\big),\tag{36}\end{equation}
+where $\beta^{-1}$ is the noise level of the training data (plug-in estimate: the mean squared training residual, Section~7.1) and $\bm\phi_*^\top\bm A^{-1}\bm\phi_*$ is large when the packet lies in a direction of feature space that the training packets hardly cover. The point estimate needs only $\bm A$; $\beta$ is needed only for the variance and does not change $\hat{\bm w}$ once $\lambda$ is fixed.
+
+\begin{proofbox}[Why the variance of a new packet is Eq.~(36)]
+\textbf{Step 1: the posterior of the weights (Eq.~(35)).} With the Gaussian noise $\varepsilon\sim\mathcal N(0,\beta^{-1})$ and the Gaussian prior $\mathbf w\sim\mathcal N(0,\alpha^{-1}\mathbf I)$, Bayes' rule says that the posterior is proportional to likelihood times prior. Both are exponentials of a squared distance, so their exponents add; with $\lambda=\alpha/\beta$ (factor $\beta/2$ out of both terms), for the training targets $\mathbf t$ and features $\Phi$
+\begin{equation*}
+\begin{aligned}
+p(\mathbf w\mid\text{data})&\ \propto\ e^{-\frac\beta2\|\mathbf t-\Phi\mathbf w\|^2}\,e^{-\frac\alpha2\|\mathbf w\|^2}
+=\exp\!\Big(-\tfrac\beta2\big[\|\mathbf t-\Phi\mathbf w\|^2+\lambda\|\mathbf w\|^2\big]\Big)\\
+&=\exp\!\Big(-\tfrac\beta2\big[\mathbf w^\top A\mathbf w-2\mathbf w^\top\Phi^\top\mathbf t+\mathbf t^\top\mathbf t\big]\Big),
+\end{aligned}\tag{37}
+\end{equation*}
+The last step of Eq.~(37) is obtained in three small steps, with $A=\Phi^\top\Phi+\lambda I$.
+
+\emph{(i) Expand the data term.} Using $\|\mathbf x\|^2=\mathbf x^\top\mathbf x$ and $(\mathbf a-\mathbf b)^\top=\mathbf a^\top-\mathbf b^\top$,
+\begin{equation*}
+\|\mathbf t-\Phi\mathbf w\|^2=(\mathbf t-\Phi\mathbf w)^\top(\mathbf t-\Phi\mathbf w)
+=\mathbf t^\top\mathbf t-\mathbf t^\top\Phi\mathbf w-\mathbf w^\top\Phi^\top\mathbf t+\mathbf w^\top\Phi^\top\Phi\,\mathbf w .
+\end{equation*}
+The two middle terms are numbers (scalars), and a number equals its own transpose: $\mathbf t^\top\Phi\mathbf w=(\mathbf t^\top\Phi\mathbf w)^\top=\mathbf w^\top\Phi^\top\mathbf t$. They are therefore equal and add to $-2\,\mathbf w^\top\Phi^\top\mathbf t$:
+$\|\mathbf t-\Phi\mathbf w\|^2=\mathbf t^\top\mathbf t-2\,\mathbf w^\top\Phi^\top\mathbf t+\mathbf w^\top\Phi^\top\Phi\,\mathbf w$.
+
+\emph{(ii) Write the penalty in the same form.} $\lambda\|\mathbf w\|^2=\lambda\,\mathbf w^\top\mathbf w=\mathbf w^\top(\lambda I)\,\mathbf w$, because $I\mathbf w=\mathbf w$.
+
+\emph{(iii) Add the two and collect the quadratic terms.} Both quadratic terms have $\mathbf w^\top(\cdot)\,\mathbf w$ with the same vector on both sides, so the matrices in between can be added:
+\begin{equation*}
+\|\mathbf t-\Phi\mathbf w\|^2+\lambda\|\mathbf w\|^2
+=\mathbf t^\top\mathbf t-2\,\mathbf w^\top\Phi^\top\mathbf t+\mathbf w^\top\big(\Phi^\top\Phi+\lambda I\big)\mathbf w
+=\mathbf w^\top A\mathbf w-2\,\mathbf w^\top\Phi^\top\mathbf t+\mathbf t^\top\mathbf t .
+\end{equation*}
+This bracket is the one in the last line of Eq.~(37). The penalty therefore changes only one thing in the data term: it adds $\lambda I$ to $\Phi^\top\Phi$ (the term linear in $\mathbf w$ is untouched). Factors that do not depend on $\mathbf w$ (such as $\mathbf t^\top\mathbf t$ and the evidence) only scale the curve and are hidden in ``$\propto$''.
+
+Now complete the square. With $\hat{\mathbf w}=A^{-1}\Phi^\top\mathbf t$, i.e.\ $A\hat{\mathbf w}=\Phi^\top\mathbf t$,
+$(\mathbf w-\hat{\mathbf w})^\top A(\mathbf w-\hat{\mathbf w})=\mathbf w^\top A\mathbf w-2\mathbf w^\top\Phi^\top\mathbf t+\hat{\mathbf w}^\top A\hat{\mathbf w}$, hence
+$\mathbf w^\top A\mathbf w-2\mathbf w^\top\Phi^\top\mathbf t=(\mathbf w-\hat{\mathbf w})^\top A(\mathbf w-\hat{\mathbf w})-\hat{\mathbf w}^\top A\hat{\mathbf w}$, and the last term is again a constant. What remains is $p(\mathbf w\mid\text{data})\propto\exp\!\big(-\tfrac\beta2(\mathbf w-\hat{\mathbf w})^\top A(\mathbf w-\hat{\mathbf w})\big)$. A Gaussian $\mathcal N(\boldsymbol\mu,\Sigma)$ has the form $\exp\!\big(-\tfrac12(\mathbf w-\boldsymbol\mu)^\top\Sigma^{-1}(\mathbf w-\boldsymbol\mu)\big)$; comparing gives $\boldsymbol\mu=\hat{\mathbf w}$ and $\Sigma^{-1}=\beta A$. So $\mathbf w\mid\text{data}\sim\mathcal N(\hat{\mathbf w},\beta^{-1}A^{-1})$: the mean is the ridge solution and the covariance is the inverse of the precision $\beta A$. Directions of feature space that the training data cover strongly have large eigenvalues of $A$ and a small posterior variance.
+
+\end{proofbox}\PB
+\begin{tcolorbox}[colback=proofbg,colframe=proofdark,breakable]
+\textbf{Step 2: the new target is a linear function of $\mathbf w$ plus new noise.} For the new packet
+\begin{equation*}
+t_*=\boldsymbol\phi_*^\top\mathbf w+\varepsilon_*,\qquad\varepsilon_*\sim\mathcal N(0,\beta^{-1}),\tag{38}
+\end{equation*}
+where $\varepsilon_*$ is independent of $\mathbf w$ (it is the noise of a packet that was not used for training). A linear function of a Gaussian vector is Gaussian, with mean $\boldsymbol\phi_*^\top\hat{\mathbf w}=\hat t_*$ and variance
+\begin{equation*}
+\operatorname{var}(\boldsymbol\phi_*^\top\mathbf w)=\boldsymbol\phi_*^\top\operatorname{cov}(\mathbf w\mid\text{data})\,\boldsymbol\phi_*=\beta^{-1}\boldsymbol\phi_*^\top A^{-1}\boldsymbol\phi_* .\tag{39}
+\end{equation*}
+
+\textbf{Step 3: add the independent noise.} The variances of independent terms add,
+\begin{equation*}
+\operatorname{var}(t_*)=\underbrace{\beta^{-1}\boldsymbol\phi_*^\top A^{-1}\boldsymbol\phi_*}_{\text{uncertainty of the weights}}+\underbrace{\beta^{-1}}_{\text{noise of the new packet}}=\beta^{-1}\big(1+\boldsymbol\phi_*^\top A^{-1}\boldsymbol\phi_*\big),\tag{40}
+\end{equation*}
+which is Eq.~(36).
+
+\textbf{What the second factor means.} Write the eigen-decomposition $\Phi^\top\Phi=\sum_j s_j\mathbf u_j\mathbf u_j^\top$ ($s_j\ge0$: how strongly the training packets populate the feature direction $\mathbf u_j$). Then
+\begin{equation*}
+\boldsymbol\phi_*^\top A^{-1}\boldsymbol\phi_*=\sum_{j=1}^{D}\frac{(\mathbf u_j^\top\boldsymbol\phi_*)^2}{s_j+\lambda}.\tag{41}
+\end{equation*}
+A term is small if the training packets cover that direction ($s_j\gg\lambda$) and large, up to $(\mathbf u_j^\top\boldsymbol\phi_*)^2/\lambda$, if they do not. Because $A\succeq\lambda I$ and $\|\boldsymbol\phi_*\|^2\approx1$ (the factor $\sqrt{2/D}$, Section~5.5),
+\begin{equation*}
+\beta^{-1}\ \le\ \operatorname{var}(t_*)\ \lesssim\ \beta^{-1}\big(1+\lambda^{-1}\big)=101\,\beta^{-1}\qquad(\lambda=10^{-2}),\tag{42}
+\end{equation*}
+the lower bound for a packet inside the training data and the upper bound for one outside it. The variance is a statement about the \emph{model}: it is large where the features are far from the training packets, but it says nothing about a packet whose features are covered and whose phases are distorted by multipath, which is why its raw value had no rank information for the error (Section~10.4).
+\end{tcolorbox}
+
+\textbf{From the output to the angles.} The output $\hat{\bm t}=(\hat y_B,\hat z_B)$ is converted with Eq.~(5) to $(\widehat{\mathrm{az}},\widehat{\mathrm{el}})$; there is no direction grid. Figure~23 shows the result for the held-out position. For packet 60 both models do well: RBF is $5.3^\circ$ and RFF $6.0^\circ$ from the truth (panel a), although no training direction is nearer than $16^\circ$; the plane-wave fit on the same packet (Bartlett peak $50^\circ$, MUSIC $49^\circ$, PDDA $55^\circ$ off, on the $1.5^\circ$ grid) is far off, because the NLOS phases do not follow a plane wave. This is a good case. For all NLOS packets of this position the median error is $22.5^\circ$ (RBF) and $24.8^\circ$ (RFF), and only 9\% (RBF) and 7\% (RFF) are below $10^\circ$ (panel b); over all positions the NLOS medians are $21.9^\circ$ and $23.0^\circ$ against $30.9$--$31.8^\circ$ for OLS, MUSIC and PDDA. A baseline puts these numbers in perspective: a \emph{constant} estimator that ignores the packet and always returns the mean direction of the training packets has a leave-one-position-out median error of $20.2^\circ$ over all packets (the same for LOS and NLOS, because it uses no phases; $19.8^\circ$ at this position). On LOS the RBF ($15.2^\circ$) and RFF ($16.8^\circ$) beat it; on NLOS they do \emph{not} ($21.9^\circ$ and $23.0^\circ$), and neither does the u-blox estimate ($26.8^\circ$). The learning-based estimators are therefore much better than OLS, MUSIC and PDDA on NLOS ($30.9$--$31.8^\circ$), but that is mostly because the plane-wave estimators are worse than guessing, not because the learning-based ones have shown skill on NLOS packets. For LOS packets of the same position the medians are $14.1^\circ$ and $17.5^\circ$.
+
+\PB
+\emph{The ridge penalty is not limited to} $[0,1]$. The value $\lambda$ in Eq.~(34) is compared with the eigenvalues $s_j$ of $\bm\Phi^\top\bm\Phi$, which add up over the 6\,438 training packets (trace 6\,434; largest eigenvalue 2\,600, only 9 above 100, 281 above 1, median 0.12). The convention of a penalty between 0 and 1 belongs to a loss averaged over the packets: dividing by $N_{\mathrm{tr}}$, $\lambda=10^{-2}$ corresponds to $1.6\cdot10^{-6}$ and $\lambda=100$ to $0.016$. The number of effectively used parameters, $\sum_js_j/(s_j+\lambda)$, is 1\,260 of 1\,500 at $\lambda=10^{-2}$, 361 at $\lambda=1$ and only 24 at $\lambda=100$. Panel (c) shows the effect for the RFF: the weights $\|\hat{\bm W}\|_F$ shrink with $\lambda$ and the median NLOS error at this position falls from $24.8^\circ$ at $\lambda=10^{-2}$ to $20.1^\circ$ at $\lambda=100$. This is not a better model: $20.1^\circ$ is the error of the constant direction ($19.8^\circ$, dash-dotted line). With 24 effective parameters the RFF has become almost a constant, and at this position the packet-dependent part of the prediction does more harm than good. The penalty $\lambda=10^{-2}$ was fixed in all evaluations and not tuned; choosing $\lambda$ by the error of the held-out position itself would be tuning on the test set, and a value would have to be chosen by a second, inner leave-one-position-out loop (open question).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig23.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 23:} Learning-based estimators, stage 3, NLOS packet 60, tag position $(0,0.839)\,$m held out. (a) Estimates of RBF and RFF for the packet (true direction: circle) and the directions of the training packets (grey). (b) CDF of the 2D angle error of the NLOS packets of the held-out position. (c) RFF: median NLOS error (red, left) and norm of the weights $\|\hat{\bm W}\|_F$ (grey, right) against the ridge penalty $\lambda$; dashed: the value $10^{-2}$ used throughout; dash-dotted: median error of the constant mean direction. Script: \texttt{analysis/learn\_fig.py}.\end{minipage}
+\end{figure}
+
+\begin{todobox}[To do: tuning of the learning-based estimators]
+The hyper-parameters of the RBF and RFF were fixed once and not tuned: ridge penalty $\lambda=10^{-2}$, number of centres $M=300$, number of features $D=1500$, widths $s_c$ and $s$ (heuristics from the training data). Figure~23(c) shows that $\lambda$ matters, so tuning it is a task for the future:
+\begin{enumerate}[itemsep=3pt]
+\item Choose $\lambda$ (grid $10^{-4}$ to $10^{3}$) by an \emph{inner} leave-one-position-out loop on the training positions of each outer fold, never by the error of the held-out position itself.
+\item Do the same for $M$, $D$ and the kernel widths, and for the choice of features (cosine and sine of the phases, with or without calibration, IM-015).
+\item Report every result next to the constant-direction baseline ($20.2^\circ$, IM-017) and with the effective number of parameters, so that a gain from shrinking towards a constant is not read as a gain in accuracy.
+\item Repeat the uncertainty calibration\ (Section~7.1) after tuning, because $\lambda$ and $\beta$ enter $\mathrm{var}(t_*)$.
+\end{enumerate}
+\end{todobox}
+\textbf{Memorising positions.} Whether the RBF and RFF learn the angle or recognise the tag position is tested with three validation protocols in Sections 6.3 and 6.4.
+
+\PB
+\textbf{Limits.} The training set contains only seven distinct positions (and thus at most nine distinct angles) in each fold (the hyper-parameters were not tuned on them, see the box above), so the models interpolate between a few directions and tend to shrink towards the typical training angles; this is the main reason for their larger LOS error at an unseen position and for the systematic, bias-like errors discussed in Section~8.3.

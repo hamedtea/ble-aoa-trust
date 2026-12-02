@@ -8,3 +8,24 @@ data/interim/*
 results/*
 !results/.gitkeep
 *.egg-info/
+
+# added for the first push
+.coverage
+.venv/
+venv/
+build/
+dist/
+.ipynb_checkpoints/
+.DS_Store
+*.pkl
+*.joblib
+*.npy
+*.npz
+!data/processed/folds.npz
+archive/*.png
+archive/*.json
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

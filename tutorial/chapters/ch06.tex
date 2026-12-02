@@ -1,0 +1,118 @@
+\section{How to evaluate honestly}
+This chapter fixes how every number in the following chapters is produced (metrics, error CDFs, leave-one-position-out), compares it with two weaker validation protocols, and explains why the weaker ones flatter learning-based estimators.
+
+\PB
+\subsection{Metrics and error CDFs}
+For packet $i$ with estimate $(\widehat{\mathrm{az}}_i,\widehat{\mathrm{el}}_i)$ and geometric reference $(\mathrm{az}_i,\mathrm{el}_i)$ (Eq.~(2)) the errors are
+\begin{equation}e^{\mathrm{az}}_i=|\widehat{\mathrm{az}}_i-\mathrm{az}_i|,\qquad e^{\mathrm{el}}_i=|\widehat{\mathrm{el}}_i-\mathrm{el}_i|,\qquad e^{2D}_i=\sqrt{(\widehat{\mathrm{az}}_i-\mathrm{az}_i)^2+(\widehat{\mathrm{el}}_i-\mathrm{el}_i)^2}.\tag{43}\end{equation}
+Errors are computed for every packet with a known position, split by channel (LOS: 3\,677 packets, NLOS: 3\,410 packets) and sorted, $e_{(1)}\le\cdots\le e_{(n)}$. The empirical CDF is
+\begin{equation}\hat F(e_{(i)})=\frac in,\qquad i=1,\dots,n.\tag{44}\end{equation}
+The height of a curve at an error $x$ is the share of packets with an error of at most $x$, so a curve that rises earlier and further left is better. Tables give the \textbf{median} $\hat F^{-1}(0.5)$ (typical case) and a \textbf{high percentile}, the 90th or 95th, i.e.\ the error at which the CDF reaches 0.9 or 0.95 (the tail that decides whether a system can be trusted). A mean would hide the long NLOS tails. A table entry written ``0.66 / 1.11'' is always \emph{median / percentile} of the same error; median and percentile are consistent only when read under the same conditions (same $K$, weights and channel class).
+
+As reference without any training, the u-blox values \texttt{est\_raw} (single packet) and \texttt{est} (integer, filtered over packets) are scored with the same metrics.
+
+\subsection{Leave-one-position-out (LOPO)}
+All packets of a position share one true angle and very similar features. Hence the data have a \emph{group structure}, and the test must leave out whole groups. For each of the eight positions $\pi$ in turn: (i) the phase offsets are estimated from LOS packets at the other seven positions only; (ii) the physics estimators are applied to the packets of $\pi$ with these offsets; (iii) RBF and RFF are trained on the packets of the other seven positions (calibrated with the same offsets) and predict the packets of $\pi$. Every packet is then tested by a model that never saw its position, so there is \textbf{no leakage in the angle estimates}. LOPO is used for all headline numbers of this tutorial.
+
+\subsection{Three validation protocols compared}
+The same RBF and RFF models (same hyper-parameters, calibration re-estimated on the training part of every split) were evaluated with three protocols, drawn in Figure~24: (i) a \emph{random} 5-fold split of all packets, so that test packets come from positions that are also in the training set; (ii) a \emph{time-block} 5-fold split, in which the packets of every (position, anchor) pair are ordered by time stamp and cut into five contiguous blocks, so that each test block is separated in time from most of its training neighbours; (iii) LOPO.
+
+Figure~25 compares the full error CDFs of the learning-based estimators under the three protocols with the estimators that need no training (MUSIC, PDDA and the filtered u-blox angle \texttt{est}); the latter three are identical in all columns because they do not depend on the split. Solid curves are the learning-based estimators, dashed and dotted curves those without training; the thin horizontal lines mark 0.5 and 0.9. The three columns differ only in what the learning-based models were trained on: packets of the test position (random), packets of the same position but of other time blocks (time-block), or only packets of other positions (LOPO).
+
+\PB
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig24.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 24:} The three validation protocols. Each row is one (anchor, tag position) pair of the data and each column a stretch of packets in time order; blue packets are used for training, orange packets are the test packets of one fold. (a) Random 5-fold: test packets are scattered, so every test packet has training neighbours from the same position and the same moment. (b) Time-block 5-fold: one contiguous block of time is held out in every row; the position is still in training. (c) Leave-one-position-out: all packets of one tag position (here $(1.763,1.763)\,$m, seen by anchors .104 and .106) are held out. (d) Median 2D error of RBF and RFF under each protocol (Table 5); the dashed line is the constant-direction baseline.\end{minipage}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{fig25.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 25:} CDFs of the 2D angle error for RBF and RFF under three validation protocols (columns) for LOS (top, 3\,677 packets) and NLOS (bottom, 3\,410 packets), compared with MUSIC, PDDA and the filtered u-blox angle. Legend: median / 90th percentile. MUSIC, PDDA and u-blox do not depend on the validation protocol.\end{minipage}
+\end{figure}
+
+\PB
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 12:} Median / 90th percentile of the 2D angle error (degrees) behind Figure 25. MUSIC, PDDA and u-blox do not depend on the validation protocol.\end{minipage}\par\smallskip
+\small
+\begin{tabular}{llccc}\toprule
+Channel & Method & Random 5-fold & Time-block 5-fold & Leave-one-position-out\\\midrule
+LOS & RBF & 5.3 / 13.5 & 6.7 / 17.4 & 15.2 / 36.1\\
+ & RFF & 4.6 / 11.5 & 7.2 / 18.3 & 16.8 / 36.6\\
+ & MUSIC & 10.5 / 22.0 & 10.5 / 22.0 & 10.5 / 22.0\\
+ & PDDA & 10.6 / 28.2 & 10.6 / 28.2 & 10.6 / 28.2\\
+ & u-blox filtered (\texttt{est}) & 5.4 / 12.0 & 5.4 / 12.0 & 5.4 / 12.0\\\midrule
+NLOS & RBF & 8.0 / 19.8 & 12.0 / 25.5 & 21.9 / 40.3\\
+ & RFF & 6.6 / 15.9 & 12.1 / 27.1 & 23.0 / 43.4\\
+ & MUSIC & 31.6 / 83.9 & 31.6 / 83.9 & 31.6 / 83.9\\
+ & PDDA & 31.8 / 90.3 & 31.8 / 90.3 & 31.8 / 90.3\\
+ & u-blox filtered (\texttt{est}) & 21.0 / 53.7 & 21.0 / 53.7 & 21.0 / 53.7\\\bottomrule
+\end{tabular}
+\end{table}
+\textbf{Reading the panels.} \emph{LOS.} Random split: RBF and RFF lie slightly left of the filtered u-blox curve and far left of MUSIC and PDDA, reaching 0.9 at about $11$--$13^\circ$ (u-blox $12^\circ$, MUSIC $22^\circ$, PDDA $28^\circ$); PDDA has a long tail (a few packets above $60^\circ$). Time-block split: the learning-based curves move right of the u-blox and MUSIC curves at the median. LOPO: they move further right, right of all three reference curves, with a tail towards $60^\circ$. \emph{NLOS.} The reference curves are the same in all columns: u-blox filtered is clearly left of MUSIC and PDDA, whose tails reach beyond $90^\circ$. RBF and RFF are far left of all others under the random split and still clearly left of u-blox under the time-block split; under LOPO the RBF curve nearly coincides with u-blox up to the median and stays left of it above, the RFF curve is slightly right of it up to the median, so both are better in the tail.
+
+\bigskip
+\textbf{The ranking depends on the protocol.} \emph{LOS:} with the random split RBF and RFF are the best estimators, but only slightly better than the filtered u-blox angle (medians $5.3^\circ$ and $4.6^\circ$ against $5.4^\circ$ for u-blox and $10.5^\circ$ for MUSIC; 90th percentile $11.5$--$13.5^\circ$ against $12.0^\circ$); with time blocks they are worse than u-blox (medians $6.7^\circ$ and $7.2^\circ$, 90th percentile $17.4$--$18.3^\circ$) but still better than MUSIC and PDDA at the median; with LOPO they are worse than all three at the median ($15.2^\circ$ and $16.8^\circ$ against $5.4$, $10.5$ and $10.6^\circ$) and in the tail ($36.1$--$36.6^\circ$ against $12.0$--$28.2^\circ$). \emph{NLOS:} the learning-based estimators beat u-blox clearly under the random split (median $6.6$--$8.0^\circ$ against $21.0^\circ$) and the time-block split ($12.0$--$12.1^\circ$), and MUSIC and PDDA ($31.6$--$31.8^\circ$) in every protocol; under LOPO their median ($21.9^\circ$ and $23.0^\circ$) is no better than u-blox, and the advantage remains only in the tail (90th percentile $40.3$--$43.4^\circ$ against $53.7^\circ$ for u-blox and $83.9$--$90.3^\circ$ for MUSIC and PDDA). The statement that RBF and RFF are better in NLOS is therefore protocol dependent: it holds for the tail and for known positions; for the median at an unseen position they are on par with the filtered u-blox angle, and in LOS they are worse. The u-blox \texttt{est} is a filtered output and MUSIC and PDDA are single-packet estimates, so the comparison is not packet-for-packet equal.
+
+\bigskip
+\textbf{Three conclusions.} A second random split (another seed) changes the medians by at most $0.1^\circ$. (i) The LOPO error is \textbf{2.7 to 3.7 times} the random-split error (RBF LOS $15.2^\circ$ against $5.3^\circ$; RFF LOS $16.8^\circ$ against $4.6^\circ$): performance on a known position is much better than on a new one, for RBF as for RFF. (ii) The time-block split lies close to the random split, $1.4$ to $5.5^\circ$ above it. Most of the advantage of the random split is therefore not due to temporal neighbours (slow drift of the channel) but to the test position being in training. (iii) The LOPO gap is not necessarily position recognition; Section~6.5 separates what can be separated.
+
+\PB
+\subsection{Memorising positions: meaning and consequences}
+\textbf{Definition.} A learning-based estimator \emph{memorises positions} if it fits the training labels by recognising \emph{where} a packet was recorded instead of learning \emph{how} the phases depend on the arrival direction. All packets of one (position, anchor) pair have one fixed true angle (Table~1) and similar features, because the room, the multipath and the hardware are the same. A rule of the form ``this phase pattern looks like position $X$, so output the angle of $X$'' fits the training data and needs no physics. In the machine-learning literature this is a \emph{shortcut} [28], and it is a form of data leakage when the evaluation shares the shortcut with the training set [25]. Data with a group structure (here the positions) must be validated by leaving out whole groups, which is what LOPO does [26, 24]; a random split lets the model see the test group during training and gives optimistic results [27].
+
+\bigskip
+\textbf{When it is bad.} The goal is to estimate angles at places, rooms or days that were not in the training set. The model then has no matching ``known place'' and must extrapolate, and a good result at a known position says nothing about a new one. Memorising also makes the reported accuracy depend on the validation design (overstated with random splits [26, 27]) and hides that the model needs data from every place of use. The uncertainty is affected too: the epistemic variance of the RFF measures the distance to the training features, so it is small for a place that resembles a training place, even if the angle there is new. Remedies are more and more varied positions, regularisation, physics-based features or a hybrid with the plane-wave estimators.
+
+\bigskip
+\textbf{When it is acceptable or useful.} If the system is deployed at one site and trained there, recognising the site-specific multipath is the purpose of \emph{fingerprinting} [29, 30]: the model learns the radio map of the building, and the relevant validation is a random or time-based split at the same site, not LOPO. For NLOS the site-specific distortion is also what the learning-based estimators exploit and the physics-based estimators cannot\ (Table~12). The price is calibration effort (data from all places of use) and re-training, with regular re-calibration, when the environment changes.
+
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 13:} When is recognising the position good or bad? Numbers are medians (or 90th percentiles where stated) of the 2D angle error from Table 12.\end{minipage}\par\smallskip
+\small\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{4.1cm}c p{7.6cm}@{}}\toprule
+Situation & Verdict & Evidence in the data\\\midrule
+Fixed room, tag at positions seen in training (fingerprinting) & good & random 5-fold median $4.6$--$8.0^\circ$; the learned multipath helps where geometry fails\\
+Tag at a new position in the same room & bad & LOPO median $15.2$--$23.0^\circ$, 2.7--3.7 times that of the random split\\
+NLOS packets & mixed & tail better than MUSIC and PDDA (90th percentile $40$--$43^\circ$ against $84$--$90^\circ$), median only on par with filtered u-blox\\
+Reporting accuracy with a random split & bad & optimistic: the test packets share position, angle and multipath with the training set\\
+New room or moved anchors & bad & features carry room-specific multipath, retraining is needed (not tested here)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Position recognition or angle novelty?}
+The gap between random split and LOPO mixes two effects: loss of the position-specific information of a known position, and the \emph{novelty of the angle}, since the held-out position also has a true angle that is absent from the training set (extrapolation to the edge of the angular range, where the model shrinks towards typical training angles). Table~14 and Figure~26 show the LOPO error of\par\PB\noindent
+every (position, anchor) pair against the angular distance of its true angle to the nearest angle in the training set. \hspace{1.2em}The pairs fall into two groups. Pairs whose true angle coincides with
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.7\textwidth]{fig26.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 26:} LOPO median 2D error of the RBF for every held-out (position, anchor) pair against the angular distance of its true angle to the nearest angle in the training set. The true angles are computed from the actual positions (Table 14); the numbers are the pair numbers of Table 14.\end{minipage}
+\end{figure}
+\begin{table}[H]\centering\begin{minipage}{\textwidth}\small\textbf{Table 14:} Leave-one-position-out median 2D angle error (degrees) of each (position, anchor) pair and angular distance of its true angle to the nearest angle in the training set (pairs of the other positions). Tag positions $(x,y)$ in metres (actual positions; anchors at height $2.6\,$m).\end{minipage}\par\smallskip
+\small
+\begin{tabular*}{\textwidth}{@{}r@{\extracolsep{\fill}}lcrrrrrrr@{}}\toprule
+\# & Tag $(x,y)$ m & Anchor & az & el & nearest & RBF LOS & RBF NLOS & RFF LOS & RFF NLOS\\\midrule
+1 & $(0,0)$ & .102 & 34.1 & 0.0 & 14.6 & 34.6 & 33.6 & 31.8 & 35.5\\
+2 & $(0,0)$ & .103 & 0.0 & 0.0 & 0.0 & 6.2 & 8.5 & 8.2 & 11.7\\
+3 & $(0,0.839)$ & .103 & 0.0 & $-17.9$ & 16.3 & 14.1 & 22.5 & 17.0 & 21.9\\
+4 & $(0,1.763)$ & .103 & 0.0 & $-34.1$ & 16.3 & 31.7 & 35.3 & 30.2 & 33.6\\
+5 & $(0,1.763)$ & .104 & 0.0 & 0.0 & 0.0 & 4.2 & 7.9 & 4.1 & 13.8\\
+6 & $(0.839,0)$ & .102 & 19.6 & 0.0 & 0.0 & 17.3 & 20.5 & 18.7 & 22.2\\
+7 & $(0.839,1.763)$ & .104 & $-17.9$ & 0.0 & 16.3 & 12.5 & -- & 14.5 & --\\
+8 & $(0.839,1.763)$ & .106 & 19.6 & 0.0 & 0.0 & -- & 21.4 & -- & 20.6\\
+9 & $(1.763,0)$ & .102 & 0.0 & 0.0 & 0.0 & 10.7 & 10.6 & 9.5 & 13.0\\
+10 & $(1.763,0)$ & .106 & 0.0 & 34.1 & 14.6 & 25.6 & 36.8 & 25.9 & 36.0\\
+11 & $(1.763,0.839)$ & .106 & 0.0 & 19.6 & 14.6 & 12.3 & 18.5 & 12.7 & 19.4\\
+12 & $(1.763,1.763)$ & .104 & $-34.1$ & 0.0 & 16.3 & 33.3 & 36.8 & 31.5 & 37.7\\
+13 & $(1.763,1.763)$ & .106 & 0.0 & 0.0 & 0.0 & 6.3 & 11.0 & 6.5 & 14.3\\\bottomrule
+\end{tabular*}\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize Anchor positions $(x,y)$ in metres: .103 $(0,0)$, .102 $(1.763,0)$, .104 $(0,1.763)$, .106 $(1.763,1.763)$. The nominal grid indices $0,1,2$ of the tag correspond to the actual coordinates $0$, $0.839$, $1.763\,$m.\end{minipage}
+\end{table}
+a training angle (distance 0; this includes the four pairs with the tag below the anchor, whose angle is $(0^\circ,0^\circ)$) have LOPO medians of $4.2$--$10.7^\circ$ for RBF on LOS (random split: $5.3^\circ$), with one exception, pair 6 (tag $(0.839,0)\,$m/.102, $17.3^\circ$), whose identical-angle neighbour, pair 8 (tag $(0.839,1.763)\,$m/.106), has no LOS training packets and only 29 NLOS ones. The pairs at the edge of the angular range ($15$--$16^\circ$ from the nearest training angle: azimuth $\pm34^\circ$ or elevation $+34^\circ$ and $-34^\circ$) have $26$--$35^\circ$ (LOS); the pairs at $\pm18^\circ$ lie in between ($12$--$14^\circ$). The rank correlation between distance and error is $0.64$ (RBF LOS, 12 pairs) and $0.78$ (RBF NLOS, 12 pairs); with so few points and only two groups of distances this is indicative, not a statistical result.
+
+\bigskip
+The data are therefore consistent with both contributions: a held-out pair whose angle appears in the training set is handled almost as well as in the random split, which favours angle learning for\par\PB\noindent
+such pairs, while edge angles are extrapolated badly. A position and its angle are confounded with these eight positions, so the two effects cannot be separated; a held-out angle at a seen position, or a new position at a known angle, would be needed. Before this test the statement that the model memorises positions was an assumption (the clusters only show that the features carry position information, Figure~20c); the test supports a position-dependent part of the gap and does not exclude an angle-novelty part.
+
+\begin{pitbox}[Pitfall]
+With seven training positions (and at most nine distinct angles) the training set still contains neighbouring geometry, so even the LOPO numbers may be optimistic for a truly new place. They are the honest numbers for ``a new position in this room'', not for ``a new room''. A test at the centre $(1,1)$, a learning curve over the number of training positions and a test in a second room or on another day would show how much of the performance is angle estimation and how much position recognition.
+\end{pitbox}
+\begin{checkbox}[Check yourself]
+(1) Is there leakage in the LOPO angle estimates? (2) Why can the flag models still have a \emph{second-order} leakage? (Hint: Chapter~10.) (3) Why are the MUSIC and PDDA CDFs the same in all three protocol columns?
+\end{checkbox}

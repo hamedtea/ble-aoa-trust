@@ -1,0 +1,80 @@
+\section{From I/Q samples to phasors}
+This chapter turns the 82 raw I/Q samples of a packet into one unit-length phasor per antenna and polarization: array and switching pattern, removal of the carrier frequency offset, and averaging.
+
+\subsection{The array and the switching pattern}
+Figure 5 of the ANT-B10 system integration manual [18] (``ANT-B10 board dimensions'', p.\,11) shows eight square patches of side $27.57\,$mm. They sit on a square: they occupy the border cells of a $3\times3$ grid and the centre cell is empty. A row of three spans $103\,$mm, so the centre-to-centre spacing is
+\begin{equation}d=\frac{103-27.57}{2}=37.715\ \text{mm}\quad(\approx0.307\,\lambda\text{ at }2.44\ \text{GHz}).\tag{8}\end{equation}
+The elements $A_1,\dots,A_8$ run clockwise from the top-left corner (front view, $y_B$ to the right, $z_B$ up). Their offsets relative to $A_1$ are
+\begin{equation}\bm d_y=d\,[0,1,2,2,2,1,0,0]^\top,\qquad \bm d_z=d\,[0,0,0,-1,-2,-2,-2,-1]^\top.\tag{9}\end{equation}
+\PB
+This orientation and the $+$ phase sign were chosen among four variants (sign $\pm$, mirrored $y_B$) by the mean calibrated phase coherence on LOS packets: 0.69 for the chosen variant against 0.58, 0.46 and 0.57. The carrier of BLE data channel $c$ is $f_c=2404+2c\,$MHz for $c\le10$ and $2428+2(c-11)\,$MHz for $c\ge11$, so $\lambda_c=c_0/f_c$ and the wavenumber is $\kappa_c=2\pi/\lambda_c$.
+
+The 82 samples of a packet follow a fixed pattern: a reference period on $A_1$, then $A_1,A_2,\dots,A_8$ in V polarization, the reverse order $A_1,A_8,\dots,A_2$, the same two frames in H, and the whole block repeats. Samples taken while the antenna switch settles are discarded. Each antenna ends with \textbf{four used samples per polarization} (32 V and 32 H samples in total); the exact sample indices are in Table~3 at the end of this chapter.
+
+\subsection{Step 1: remove the carrier frequency offset (CFO)}
+\textbf{Why it is needed.} Tag and anchor oscillators differ slightly, so the received tone is not at exactly the nominal frequency. In the baseband samples this appears as a phase that grows\par\PB\noindent linearly with the sample index $n$: $x[n]\propto e^{j\omega n}$, where $\omega$ is the offset in rad/sample. Over one packet (82 samples) this rotation is large compared with the phase differences between antennas that carry the direction. Because the antennas are sampled one after the other, an uncorrected rotation would be added to the antenna phases and would hide the direction.
+
+\textbf{Estimate (Eq.~(10)).} Antenna $A_1$ is sampled several times within each polarization, always at the same antenna but at different times. Two such samples $a<b$ that are eight samples apart differ only by the rotation, $x[b]x^*[a]\approx|x|^2e^{j8\omega}$ (the symbol ${}^*$ is the complex conjugate). The eight pairs of the set $\mathcal P$ are summed as complex numbers (this weights each pair by its amplitude and averages the phase) and the argument is divided by eight:
+\begin{equation}\hat\omega=\frac18\arg\sum_{(a,b)\in\mathcal P}x[b]\,x^*[a],\qquad y[n]=x[n]\,e^{-j\hat\omega n},\tag{10}\end{equation}
+where $\mathcal P=\{(8,16),(17,25),(44,52),(53,61),(26,34),(35,43),(62,70),(71,79)\}$ and $y[n]$ are the derotated samples. The first four pairs are V samples and the last four are H samples. The estimate is unambiguous as long as $|8\hat\omega|<\pi$, i.e.\ $|\hat\omega|<\pi/8=0.393$ rad/sample. Estimating $\hat\omega$ from the reference period (samples 0--7) instead gave a calibrated coherence of only 0.48; the $A_1$-pair estimate raised it to 0.69.
+
+\textbf{Result on the room data.} Figure~7 applies Eq.~(10) to all 7\,087 packets (\texttt{analysis/cfo\_fig.py}).
+\begin{itemize}[itemsep=4pt]
+\item \emph{One packet} (panel a). The raw phase of the $A_1$ samples falls by about $490^\circ$ over the packet, along a straight line with slope $\hat\omega=-0.121$ rad/sample. After multiplying by $e^{-j\hat\omega n}$ the samples stay within about $\pm60^\circ$ of their first value.
+\item \emph{Consistency of the eight pairs} (panel b). Each pair gives its own estimate; they scatter around the mean ($8\hat\omega$, red line) by a median of $11^\circ$ per pair (90th percentile $35^\circ$), i.e.\ about $1.4^\circ$ per sample in $\hat\omega$. The straight-line model is therefore good but not perfect.
+\item \emph{Size and stability of $\hat\omega$} (panel c). Over all packets $\hat\omega$ has mean $-0.150$ and standard deviation $0.028$ rad/sample (range $-0.363$ to $+0.098$). The values are far from the limit $\pm\pi/8$: only $0.01\,\%$ of the packets are within $10\,\%$ of it, so no phase wrapping is expected. The offset is quite stable per anchor (medians $-0.165$, $-0.133$, $-0.182$, $-0.138$ for anchors .102, .103, .104, .106; interquartile range 0.018--0.026), which fits a fixed oscillator difference between the tag and each anchor.
+\item \emph{Effect on the phases} (panel d). As a measure of how well the $A_1$ samples agree, we take their rms deviation from the circular mean per polarization. Its median falls from $63^\circ$ (raw) to $18^\circ$ after the correction (90th percentile $40^\circ$). The CFO is thus the largest single phase disturbance in the packet and the correction removes most of it.
+\end{itemize}
+The remaining $18^\circ$ are not removed by Eq.~(10). They contain measurement noise and any phase change that is not linear in time (for example from multipath or from the switching); this is one source of the phase scatter that the later chapters have to live with.
+
+\begin{idea}[The unit of $\hat\omega$]
+$\hat\omega$ is in rad/sample. A value in Hz requires the sampling period of the I/Q data, which is not stated in the u-blox documents we have. If it were $1\,\mu$s, $\hat\omega=-0.150$ would correspond to about $-24$\,kHz. We only use $\hat\omega$ in rad/sample, so this assumption does not affect any result.
+\end{idea}
+
+\begin{figure}[p]\centering
+\includegraphics[width=\textwidth]{fig7.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 7:} CFO estimation and compensation with Eq.~(10). (a) Phase of the $A_1$ samples of one packet (anchor .106, packet 2897) relative to the first $A_1$ sample, before (open circles, unwrapped) and after (squares) derotation; the line is $\hat\omega\,(n-n_0)$. (b) Phase advance over eight samples of the eight pairs of $\mathcal P$ for the same packet; the red line is $8\hat\omega$. (c) Histogram of $\hat\omega$ per anchor with the limit $\pm\pi/8$. (d) CDF over all 7\,087 packets of the rms deviation of the $A_1$ sample phases from their mean per polarization, before and after the correction.\end{minipage}
+\end{figure}
+
+\PB
+\subsection{Step 2: one phasor per antenna and polarization}
+\textbf{Averaging.} After Step 1 the 82 derotated samples $y[n]$ no longer rotate with time. For polarization $p\in\{\mathrm V,\mathrm H\}$ and antenna $k$, let $S_{p,k}$ be the four sample indices assigned to antenna $k$ by the switching pattern (Table~3). The four samples are averaged, which reduces the noise, and the average is normalised to unit modulus and divided by the same quantity of antenna $A_1$:
+\begin{equation}c_{p,k}=\frac14\sum_{n\in S_{p,k}}y[n],\qquad q_{p,k}=\frac{c_{p,k}/|c_{p,k}|}{c_{p,1}/|c_{p,1}|},\qquad q_{p,1}=1.\tag{11}\end{equation}
+Each packet is thus a $2\times8$ matrix of unit-length complex numbers; $q_{p,k}$ is the phase of antenna $k$ relative to $A_1$ in polarization $p$. Dividing by $A_1$ removes the phase that all antennas share (the unknown phase of the tag at the start of the packet), so only the phase differences between antennas remain, and these carry the direction.
+
+\textbf{Result for one typical packet.} Figure~8 shows the phasors $q_{p,k}$ obtained with Eq.~(11) after CFO compensation, without (panel a) and with (panel b) the phase calibration of Chapter~4. The packet is the median one (by rms phase residual against the plane-wave model, defined below) among the 1\,281 LOS packets with $|\mathrm{az}|$ or $|\mathrm{el}|>20^\circ$, so that the model phase pattern is not flat: anchor .104, tag at $(2,2)$, $\mathrm{az}=-34^\circ$, $\mathrm{el}=0^\circ$, $\hat\omega=-0.180$ rad/sample.
+\begin{itemize}[itemsep=4pt]
+\item \emph{Panels (a) and (b).} The seven phasors per polarization are spread around the unit circle. For a flat pattern they would all cluster near $A_1$; the spread is what encodes the direction. Panel (b) shows the same packet after the phase calibration (offsets estimated from the LOS packets of the same anchor at the other tag positions only, i.e.\ leave-one-position-out).
+\item \emph{Panel (c).} The black line is the plane-wave model $\arg a_k(u)$ at the true direction (Eq.~(12), not fitted). The V phasors follow its shape (rise from $A_2$ to $A_5$, fall to $A_8$), with offsets of tens of degrees; the H phasors scatter more, e.g.\ $A_6$ lies about $150^\circ$ below the model. The rms deviation from the model over the seven antennas and both polarizations is $66^\circ$.
+\item \emph{Effect of the calibration.} The diamonds (calibrated) lie almost on the open squares (CFO only): the rms deviation changes from $66^\circ$ to $68^\circ$. Only two other tag positions of anchor .104 can be used for its offsets, and the large remaining deviations (for example $A_6$ in H) are not removed by constant offsets. This agrees with Section~4.5: with leave-one-position-out calibration the median LOS error of OLS, MUSIC and PDDA does not improve.
+\item \emph{Effect of the CFO compensation.} The crosses show the same packet if $\hat\omega$ is not removed. They differ from the open squares by up to about $80^\circ$ (V at $A_2$) and the rms deviation is $91^\circ$ instead of $66^\circ$. This is because the samples of one antenna are taken at different times than those of $A_1$, so the rotation $e^{j\hat\omega n}$ is added to each antenna phase.
+\end{itemize}
+\textbf{All LOS packets.} Over the 3\,677 LOS packets the median rms deviation from the plane-wave model is $51^\circ$ with CFO compensation and $59^\circ$ without. For the 1\,281 selected packets the middle half lies between $52^\circ$ and $83^\circ$. The CFO compensation thus helps, but it is not what limits the accuracy: even after it, typical LOS phasors deviate from the ideal model by tens of degrees. The causes are the fixed hardware phase offsets of the antennas and the receiver chains (the subject of the next chapter), reflections, and noise. This is the reason why Chapter~4 adds a phase calibration, whose effect is assessed there.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{fig8.png}\par\smallskip
+\begin{minipage}{\textwidth}\small\textbf{Figure 8:} Phasors of one typical LOS packet (packet 5354, anchor .104, tag at $(2,2)$, $\mathrm{az}=-34.1^\circ$, $\mathrm{el}=0^\circ$) after CFO compensation, Eq.~(10), and unit-modulus normalisation, Eq.~(11). (a) $q_{p,k}$ of both polarizations on the unit circle, relative to $A_1$, after CFO compensation, not calibrated. (b) The same after phase calibration (leave-one-position-out). (c) Phase against antenna with the wrap removed. Line: plane-wave model $\arg a_k(u)$ at the true direction. Diamonds: CFO compensation and calibration; open squares: CFO compensation only; crosses: neither. Script: \texttt{analysis/phasor\_cfo\_fig.py}.\end{minipage}
+\end{figure}
+
+\begin{idea}[What ``unit modulus'' means and why]
+The modulus is the length of a complex number. Dividing by it keeps the phase and discards the amplitude, so every phasor ends on the unit circle. The direction is in the phase differences, whereas the amplitude varies with distance, antenna gain, polarization mismatch and fading and would only add noise. The 28 learning features (cosine and sine of 14 phases) are also automatically bounded. The phasor amplitude is discarded. The packet's reported RSSI is a separate field (in dBm); it is not used by the RFF uncertainty (raw, A and B), but it is one input of the learned own-$\sigma$ weights and of the trust flag. Its effect there is small: removing it changes the trust-flag AUROC only from 0.685 to 0.682.
+\end{idea}
+
+\subsection{Table of the switching pattern}
+The 82 samples of a packet (index $n=0,\dots,81$) follow the pattern of the switching sheet (V = vertical polarization, H = horizontal):
+
+\begin{center}\begin{minipage}{\textwidth}\small\textbf{Table 3:} Sample pattern of one packet.\end{minipage}\par\smallskip
+\small\begin{tabular}{lll}\toprule
+Samples & Content & Use\\\midrule
+0--7 & $A_1$ (V) & reference period\\
+8--15 & $A_1,A_2,\dots,A_8$ (V) & used\\
+16 & $A_1$ (V) & discarded\\
+17--24 & $A_1,A_8,A_7,\dots,A_2$ (V) & used\\
+25 & $A_1$ (V) & discarded\\
+26--33 & $A_1,A_2,\dots,A_8$ (H) & used\\
+34 & $A_1$ (H) & discarded\\
+35--42 & $A_1,A_8,\dots,A_2$ (H) & used\\
+43 & $A_1$ (H) & discarded\\
+44--79 & same four frames again (V, V, H, H) & used (samples 52, 61, 70, 79 discarded)\\
+80, 81 & $A_1,A_2$ (V) & unused\\\bottomrule
+\end{tabular}\end{center}

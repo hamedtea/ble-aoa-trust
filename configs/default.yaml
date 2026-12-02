@@ -1,6 +1,6 @@
 # Default configuration of the BLE AoA trust pipeline (dataset dfs_ipin2027, anchor board ANT-B10).
 paths:
-  raw: data/raw/dfs_ipin2027.pkl        # not tracked; joblib/pickle with keys room_3000 and room_7000
+  raw: data/raw/dfs_ipin2027.pkl        # not tracked; pickle (restricted unpickler) with keys room_3000 and room_7000
   interim: data/interim
   processed: data/processed             # folds.npz is shipped here
   results: results
