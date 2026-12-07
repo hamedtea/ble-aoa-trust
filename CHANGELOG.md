@@ -11,6 +11,8 @@
   15, 17, 19 are kept as data in `aoa/common/symbols.py` and written as CSV, Markdown and PNG (`aoa/viz/text_tables.py`);
   Table 3 is derived from the sample assignment the preprocessing uses; Table 13 takes its numbers from Table 12.
   Each is written by the `figures` stage of its chapter. Test `tests/test_text_tables.py`.
+- Tables 27 (trust flag per tag position) and 28 (precision / recall inside the σ-EC classes) are written by
+  `ch10_trust/tables.py`; every cell equals the PDF (`tests/test_table27_28.py`). No `todo` entry is left in the manifest.
 - Figures: matplotlib falls back to DejaVu Sans for symbols the Inter font lacks.
 - RFF cells of Table 12: documented as not exactly reproducible (original random features not recorded; 24 variants searched,
   the shipped one is the closest) and guarded by `tests/test_table12_rff.py` (all cells within 1.0 deg; other cells exact).

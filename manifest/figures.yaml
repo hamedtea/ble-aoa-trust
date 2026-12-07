@@ -79,8 +79,8 @@ tables:
   24: {status: implemented, module: aoa.chapters.ch10_trust.context, function: ASSIGN}
   25: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table25, file: results/tables/table25_thresholds.csv}
   26: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table26, file: results/tables/table26_trust.csv}
-  27: {status: todo, note: "table exists in the PDF, no CSV yet: per-position trust flags; add to ch10_trust/tables.py"}
-  28: {status: todo, note: "table exists in the PDF, no CSV yet: precision / recall inside the sigma-EC classes; add to ch10_trust/tables.py"}
+  27: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table27, file: results/tables/table27_trust_per_position.csv, check: "all 15 rows (n, median, 95th, good, trusted, precision, recall) equal the PDF"}
+  28: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table28, file: results/tables/table28_sigma_ec_trust.csv, check: "all 81 cells (9 rows x 3 classes x n / precision / recall) equal the PDF"}
   29: {status: implemented, note: "text only (ways to fix tau)"}
   30: {status: implemented, module: aoa.chapters.ch10_trust.tables, function: table30, file: results/tables/table30_gated.csv}
   "31-32": {status: implemented, note: "repository layout and chapter dependencies; mirrored by aoa/common/registry.py"}
