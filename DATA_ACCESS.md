@@ -1,7 +1,7 @@
 # Data access
 
 The raw data set `dfs_ipin2027` (anchor board ANT-B10) is **not** part of this repository and is not
-downloadable here. It is shared on request: contact Hamed Talebian (via the GitHub profile
+downloadable here. It is shared on request: contact Hamed Talebian by email, hamed.talebian@miun.se (or via the GitHub profile
 https://github.com/hamedtea) and describe the intended use. Access is given as a password-protected
 archive.
 
