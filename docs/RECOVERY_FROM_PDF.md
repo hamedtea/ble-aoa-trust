@@ -25,7 +25,7 @@ Run `python main.py run --chapters ch05_estimators ch08_weighting ch09_position`
 |---|---|
 | Figure 7 (a)-(d) | now drawn from the raw I/Q (`fig07_cfo.png`); numbers match the PDF (11°/35°, 63°→18°, ω = −0.121). Table 3 is a static sample-pattern table (LaTeX) |
 | Rows "filtered est" of Table 2, u-blox rows of Table 12, u-blox curve of Figure 25, dotted curves of Figure 6 | now computed from `est` (rebuilt from the raw joblib file); Table 2 and the u-blox cells of Table 12 equal the PDF exactly; no item is `partial` any more |
-| Figure 1, Figure 45, symbol tables | drawn in LaTeX (`tutorial/`) |
+| Figure 1, Figure 45, Tables 3, 4, 7, 8, 9, 11, 13, 15, 17, 19 | now written by the repository: drawings by `aoa/viz/diagrams.py`, symbol and parameter tables from `aoa/common/symbols.py` by `aoa/viz/text_tables.py` (CSV, Markdown, PNG), Table 3 from the sample assignment of the preprocessing, Table 13 with numbers computed from Table 12 |
 | `data/processed/folds.npz`, `rand5` | the seed was not recorded; use the shipped file. `time5` is regenerated at 99.7 %, `lopo` exactly |
 | the original frozen v0 `aoa_lib.py` | not recovered; replaced by the re-implementation above |
 

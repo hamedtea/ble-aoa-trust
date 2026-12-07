@@ -2,12 +2,12 @@
 # status:
 #   implemented       = reproduced by this repository from data/interim/pk.npz (see `check` for how close to the PDF)
 #   partial           = only part of the item can be reproduced (the note says what is missing)
-#   not_reproducible  = needs data that are not in this repository (raw I/Q samples, filtered u-blox angle)
-#   drawn_in_latex    = a drawing or text table that lives in tutorial/ (no data behind it)
+#   not_reproducible  = needs data that are not in this repository (none at present)
+#   drawn_in_latex    = only in the LaTeX sources (none at present: drawings and text tables are written by aoa/viz/diagrams.py and aoa/viz/text_tables.py)
 # The figures of the PDF are the images in tutorial/figures/; the scripts write their own versions to results/figures/ (same content, not pixel-identical).
-# Numbers in the PDF that come from the frozen v0 RFF (16.8 / 23.0 deg) differ from this repository's independent RFF (16.2 / 22.7 deg, docs/RECOVERY_FROM_PDF.md).
+# RFF numbers of Chapters 5-6 are within 1.0 deg of the PDF, not exact (original random features not recorded; docs/RECOVERY_FROM_PDF.md).
 figures:
-  1:  {status: drawn_in_latex, note: "processing chain; 1(b) is TikZ in tutorial/chapters/ch01.tex"}
+  1:  {status: implemented, module: aoa.viz.diagrams, function: fig1, file: results/figures/fig01_processing_chain.png, note: "drawn with matplotlib (panels a and b); called by ch02_geometry figures, Chapter 1 has no group"}
   2:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig2, file: results/figures/fig02_worked_example.png}
   3:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig3, file: results/figures/fig03_room_frame.png}
   4:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig4, file: results/figures/fig04_board_frame.png}
@@ -51,27 +51,27 @@ figures:
   42: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated, function: make, file: results/figures/fig_gated_combinations.png}
   43: {status: implemented, module: aoa.chapters.ch10_trust.fig_gated, function: make, file: results/figures/fig_gated_cdf.png}
   44: {status: implemented, module: aoa.chapters.ch10_trust.fig_pairs, function: make, file: results/figures/fig_pairs_gated.pdf}
-  45: {status: drawn_in_latex, note: "repository tree, drawn in LaTeX (tutorial/chapters/ch11.tex)"}
+  45: {status: implemented, module: aoa.viz.diagrams, function: fig45, file: results/figures/fig45_repository_layout.png, note: "the layout proposed in Section 11.4, from aoa/common/symbols.py REPO_LAYOUT; also as text in results/tables/fig45_repository_layout.txt"}
 tables:
   1:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: table1, file: results/tables/table01_geometry.csv, check: "all 13 rows equal the PDF"}
   2:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: table2, file: results/tables/table02_ublox.csv, check: "est_raw rows (7.1 / 26.8 deg 2D median) and filtered est rows (5.4 / 21.0) equal the PDF"}
-  3:  {status: not_reproducible, note: "sample indices of the 82-sample pattern; need the raw I/Q samples (the pattern itself is text in tutorial/chapters/ch03.tex)"}
-  4:  {status: drawn_in_latex, note: "symbols"}
+  3:  {status: implemented, module: aoa.chapters.ch03_phasors.table_pattern, function: table3, file: results/tables/table03_sample_pattern.csv, check: "derived from the sample assignment the preprocessing uses (phasors.sample_table, cfo.PAIRS); same indices as the PDF", note: "the PDF folds samples 44-79 into one row; here every frame has its own row"}
+  4:  {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table04_symbols.csv, note: "content in aoa/common/symbols.py; also table04_symbols.md and results/figures/table04_symbols.png"}
   5:  {status: implemented, module: aoa.chapters.ch05_estimators.calibration_effect, function: make, file: results/tables/table05_calibration_effect.csv, check: "all OLS, MUSIC, PDDA, RBF cells equal the PDF; RFF within 0.8 deg"}
   6:  {status: implemented, module: aoa.chapters.ch05_estimators.calibration_effect, function: make, file: results/tables/table06_calibration_oracle.csv, check: "equal to the PDF"}
-  7:  {status: drawn_in_latex, note: "symbols"}
-  8:  {status: drawn_in_latex, note: "symbols"}
-  9:  {status: drawn_in_latex, note: "symbols"}
+  7:  {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table07_ols_parameters.csv, note: "content in aoa/common/symbols.py; also table07_ols_parameters.md and results/figures/table07_ols_parameters.png"}
+  8:  {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table08_music_parameters.csv, note: "content in aoa/common/symbols.py; also table08_music_parameters.md and results/figures/table08_music_parameters.png"}
+  9:  {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table09_pdda_parameters.csv, note: "content in aoa/common/symbols.py; also table09_pdda_parameters.md and results/figures/table09_pdda_parameters.png"}
   10: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table12, note: "medians of Table 12 (LOPO columns); the other rows are text"}
-  11: {status: drawn_in_latex, note: "symbols"}
+  11: {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table11_learning_parameters.csv, note: "content in aoa/common/symbols.py; also table11_learning_parameters.md and results/figures/table11_learning_parameters.png"}
   12: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table12, file: results/tables/table12_protocols.csv, check: "u-blox filtered rows (5.4 / 12.0, 21.0 / 53.7), MUSIC, PDDA and RBF LOPO cells equal the PDF; random and time-block RBF within 0.4 deg (shipped folds are approximate)", note: "RFF cells within 1.0 deg of the PDF, not exact: the original random features were not recorded (tests/test_table12_rff.py; docs/RECOVERY_FROM_PDF.md). OLS rows are in table12_extra_ols.csv, as the PDF table has none"}
-  13: {status: drawn_in_latex, note: "text table with numbers of Table 12"}
+  13: {status: implemented, module: aoa.chapters.ch06_protocols.table_verdict, function: table13, file: results/tables/table13_verdict.csv, note: "verdicts as in the PDF; the numbers are computed from Table 12, so the RFF-based ranges differ by up to 0.2 deg (e.g. random 5-fold 4.4-7.9 against 4.6-8.0)"}
   14: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table14, file: results/tables/table14_pairs.csv, check: "RBF columns equal the PDF"}
-  15: {status: drawn_in_latex, note: "symbols"}
+  15: {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table15_uncertainty_parameters.csv, note: "content in aoa/common/symbols.py; also table15_uncertainty_parameters.md and results/figures/table15_uncertainty_parameters.png"}
   16: {status: implemented, module: aoa.chapters.ch07_uncertainty.tables_fig27, function: table16, file: results/tables/table16_calibration.csv, note: "close to the PDF, not identical (independent RFF): C(0.9) A 0.91 against 0.93, AUROC 0.73 against 0.76"}
-  17: {status: drawn_in_latex, note: "symbols"}
+  17: {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table17_weighting_parameters.csv, note: "content in aoa/common/symbols.py; also table17_weighting_parameters.md and results/figures/table17_weighting_parameters.png"}
   18: {status: implemented, module: aoa.chapters.ch08_weighting.run, function: table18, file: results/tables/table18_wae_k10.csv, note: "within about 1-2 deg of the PDF; own-sigma weights on mixed data are better than in the PDF (the exact ridge settings of the original are not documented)"}
-  19: {status: drawn_in_latex, note: "symbols"}
+  19: {status: implemented, module: aoa.viz.text_tables, function: symbol_table, file: results/tables/table19_position_parameters.csv, note: "content in aoa/common/symbols.py; also table19_position_parameters.md and results/figures/table19_position_parameters.png"}
   20: {status: implemented, module: aoa.chapters.ch09_position.run, function: table22, file: results/tables/table22_best.csv, note: "best weighting per scenario; the K = 10 rows of Table 22"}
   21: {status: implemented, module: aoa.chapters.ch09_position.run, function: table21, file: results/tables/table21_position_k10.csv, note: "LOS and NLOS cells within a few centimetres of the PDF; mixed 95th percentile of the own-sigma weights lower than in the PDF"}
   22: {status: implemented, module: aoa.chapters.ch09_position.run, function: table22, file: results/tables/table22_best.csv}

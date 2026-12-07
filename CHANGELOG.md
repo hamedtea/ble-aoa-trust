@@ -6,6 +6,12 @@
 - Figure 5: one box per (tag position, anchor) pair present in each panel, separate y axes, as in the PDF (it is drawn from `est_raw`, like the PDF).
 - Test `tests/test_ublox.py`: u-blox numbers of Table 2 and Table 12 against the PDF.
 - Table 12: `table12_protocols.csv` has exactly the rows of the PDF table; OLS moved to `table12_extra_ols.csv`.
+- No figure or table depends on the LaTeX sources any more (no `drawn_in_latex` or `not_reproducible` entry left):
+  Figures 1 and 45 are drawn with matplotlib (`aoa/viz/diagrams.py`); the symbol and parameter tables 4, 7, 8, 9, 11,
+  15, 17, 19 are kept as data in `aoa/common/symbols.py` and written as CSV, Markdown and PNG (`aoa/viz/text_tables.py`);
+  Table 3 is derived from the sample assignment the preprocessing uses; Table 13 takes its numbers from Table 12.
+  Each is written by the `figures` stage of its chapter. Test `tests/test_text_tables.py`.
+- Figures: matplotlib falls back to DejaVu Sans for symbols the Inter font lacks.
 - RFF cells of Table 12: documented as not exactly reproducible (original random features not recorded; 24 variants searched,
   the shipped one is the closest) and guarded by `tests/test_table12_rff.py` (all cells within 1.0 deg; other cells exact).
 

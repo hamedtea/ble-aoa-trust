@@ -21,6 +21,8 @@ def figures(cfg):
         return []
     E = tables.load_est(cfg, cache)
     rows = tables.write(cfg, d, E)
+    from .table_verdict import table13
+    table13(cfg, d, E)
     fig_protocols.fig24(cfg, d, F, E); fig_protocols.fig25(cfg, d, E); fig_protocols.fig26(cfg, d, E)
     # RFF / constant-baseline rows (Chapter 7 predictions), as before
     if all(cache.exists(cfg, f"pred_{p}.npz") for p in cfg["protocols"]):

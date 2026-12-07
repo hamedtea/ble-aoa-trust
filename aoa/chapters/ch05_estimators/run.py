@@ -28,3 +28,6 @@ def figures(cfg):
     fig_calibration.fig9(cfg)   # also writes Tables 5 and 6
     for f in figs_packet.ALL:
         f(cfg)
+    from aoa.viz.text_tables import symbol_table
+    for n, stem in ((7, "table07_ols_parameters"), (8, "table08_music_parameters"), (9, "table09_pdda_parameters"), (11, "table11_learning_parameters")):
+        symbol_table(cfg, n, stem)

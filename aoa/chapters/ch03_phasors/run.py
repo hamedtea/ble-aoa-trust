@@ -16,3 +16,5 @@ def figures(cfg):
     from . import fig_phasors
     fig_phasors.fig8(cfg)
     fig_phasors.fig7(cfg)
+    from .table_pattern import table3
+    table3(cfg)
