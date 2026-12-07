@@ -11,8 +11,8 @@ figures:
   2:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig2, file: results/figures/fig02_worked_example.png}
   3:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig3, file: results/figures/fig03_room_frame.png}
   4:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig4, file: results/figures/fig04_board_frame.png}
-  5:  {status: partial, module: aoa.chapters.ch02_geometry.figs, function: fig5, file: results/figures/fig05_ublox_error.png, note: "est_raw only; the filtered est is not in pk.npz"}
-  6:  {status: partial, module: aoa.chapters.ch02_geometry.figs, function: fig6, file: results/figures/fig06_ublox_vs_geometry.png, note: "est_raw only"}
+  5:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig5, file: results/figures/fig05_ublox_error.png, check: "est_raw per (tag position, anchor) pair; LOS medians equal the PDF boxes (e.g. az (1,0) .102 -8.4, (2,0) .106 -6.4; el (0,0) .102 5.5 deg)", note: "the PDF figure is drawn from est_raw too"}
+  6:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: fig6, file: results/figures/fig06_ublox_vs_geometry.png, check: "CDF has the four curves of the PDF: LOS/NLOS est_raw (solid) and filtered est (dotted); medians 7.1 / 5.4 (LOS), 26.8 / 21.0 deg (NLOS)"}
   7:  {status: implemented, module: aoa.chapters.ch03_phasors.fig_phasors, function: fig7, file: results/figures/fig07_cfo.png, note: "drawn from the raw I/Q; numbers equal the PDF"}
   8:  {status: implemented, module: aoa.chapters.ch03_phasors.fig_phasors, function: fig8, file: results/figures/fig08_packet_phasors.png}
   9:  {status: implemented, module: aoa.chapters.ch05_estimators.fig_calibration, function: fig9, file: results/figures/fig09_calibration.png, check: "median |residual| 27 / 25 / 29 deg as in the PDF"}
@@ -31,7 +31,7 @@ figures:
   22: {status: implemented, module: aoa.chapters.ch05_estimators.figs_packet, function: fig22, file: results/figures/fig22_rff_kernel.png}
   23: {status: implemented, module: aoa.chapters.ch05_estimators.figs_packet, function: fig23, file: results/figures/fig23_learn_stage3.png, note: "RFF values differ slightly (independent RFF)"}
   24: {status: implemented, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig24, file: results/figures/fig24_protocols.png, note: "the file has no time stamps: the time-block panel is ordered by fold"}
-  25: {status: partial, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig25, file: results/figures/fig25_cdf_protocols.png, note: "the dotted curve of the filtered u-blox angle is missing (not in pk.npz)"}
+  25: {status: implemented, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig25, file: results/figures/fig25_cdf_protocols.png, check: "dotted u-blox est curve 5.4 / 12.0 (LOS), 21.0 / 53.7 deg (NLOS) as in the PDF", note: "RFF curves close, not identical (independent RFF)"}
   26: {status: implemented, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig26, file: results/figures/fig26_novelty.png}
   27: {status: implemented, module: aoa.chapters.ch07_uncertainty.tables_fig27, function: fig27, file: results/figures/fig27_calibration_lopo.png, note: "close to the PDF (C(0.9) A 0.91 against 0.93), not identical: independent RFF"}
   28: {status: implemented, module: aoa.chapters.ch08_weighting.figs, function: fig28, file: results/figures/fig28_wae_bars.png}
@@ -54,7 +54,7 @@ figures:
   45: {status: drawn_in_latex, note: "repository tree, drawn in LaTeX (tutorial/chapters/ch11.tex)"}
 tables:
   1:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: table1, file: results/tables/table01_geometry.csv, check: "all 13 rows equal the PDF"}
-  2:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: table2, file: results/tables/table02_ublox.csv, check: "est_raw rows equal the PDF (7.1 / 26.8 deg 2D median)", note: "the rows of the filtered est are missing (not in pk.npz)"}
+  2:  {status: implemented, module: aoa.chapters.ch02_geometry.figs, function: table2, file: results/tables/table02_ublox.csv, check: "est_raw rows (7.1 / 26.8 deg 2D median) and filtered est rows (5.4 / 21.0) equal the PDF"}
   3:  {status: not_reproducible, note: "sample indices of the 82-sample pattern; need the raw I/Q samples (the pattern itself is text in tutorial/chapters/ch03.tex)"}
   4:  {status: drawn_in_latex, note: "symbols"}
   5:  {status: implemented, module: aoa.chapters.ch05_estimators.calibration_effect, function: make, file: results/tables/table05_calibration_effect.csv, check: "all OLS, MUSIC, PDDA, RBF cells equal the PDF; RFF within 0.8 deg"}
@@ -64,7 +64,7 @@ tables:
   9:  {status: drawn_in_latex, note: "symbols"}
   10: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table12, note: "medians of Table 12 (LOPO columns); the other rows are text"}
   11: {status: drawn_in_latex, note: "symbols"}
-  12: {status: partial, module: aoa.chapters.ch06_protocols.tables, function: table12, file: results/tables/table12_protocols.csv, check: "OLS, MUSIC, PDDA, RBF LOPO cells equal the PDF; random and time-block RBF within 0.4 deg (shipped folds are approximate)", note: "the rows of the filtered u-blox angle are missing; RFF is the independent re-implementation"}
+  12: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table12, file: results/tables/table12_protocols.csv, check: "u-blox filtered rows (5.4 / 12.0, 21.0 / 53.7), MUSIC, PDDA and RBF LOPO cells equal the PDF; random and time-block RBF within 0.4 deg (shipped folds are approximate)", note: "RFF cells close, not identical (independent RFF); the csv also has OLS rows, which the PDF table omits"}
   13: {status: drawn_in_latex, note: "text table with numbers of Table 12"}
   14: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table14, file: results/tables/table14_pairs.csv, check: "RBF columns equal the PDF"}
   15: {status: drawn_in_latex, note: "symbols"}

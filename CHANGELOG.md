@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - unreleased
+- Manifest: no figure or table is `partial` any more. Figures 5, 6, 25 and Tables 2, 12 are `implemented`.
+- Figure 6: the CDF now has the dotted curves of the filtered u-blox angle `est`, as in the PDF; scatter and box colours follow the PDF.
+- Figure 5: one box per (tag position, anchor) pair present in each panel, separate y axes, as in the PDF (it is drawn from `est_raw`, like the PDF).
+- Test `tests/test_ublox.py`: u-blox numbers of Table 2 and Table 12 against the PDF.
+
 ## 1.1.0 - 2026-12-02 (first stable release)
 - Chapters 2-9 re-implemented from the PDF (tables and figures; see manifest/figures.yaml and docs/RECOVERY_FROM_PDF.md).
 - Raw file support: the loader reads the zlib-compressed `dfs_ipin2027.joblib` directly (restricted unpickler); `pk.npz` now also holds the filtered u-blox angle `est` and the time stamps `ts`.
