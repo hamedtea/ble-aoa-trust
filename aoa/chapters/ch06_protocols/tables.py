@@ -4,7 +4,8 @@ import numpy as np
 from aoa.common.metrics import angle_error_deg
 from aoa.preprocess.geometry import direction_cosines
 
-METHODS = ["rbf", "rff", "music", "pdda", "ols"]
+METHODS = ["rbf", "rff", "music", "pdda"]   # the rows of Table 12 in the PDF, in its order
+EXTRA = ["ols"]                              # computed too, written to table12_extra_ols.csv (not in the PDF table)
 
 
 def load_est(cfg, cache):
@@ -17,16 +18,18 @@ def get(E, proto, m):
     return src[f"{m}_az"], src[f"{m}_el"]
 
 
-def table12(d, E):
+def table12(d, E, methods=METHODS, ublox=True):
     rows = []
     for sub, msk in (("LOS", d["los"]), ("NLOS", ~d["los"])):
-        for m in METHODS:
+        for m in methods:
             r = [sub, m.upper()]
             for proto in ("rand5", "time5", "lopo"):
                 az, el = get(E, proto, m)
                 e = angle_error_deg(az, el, d["az"], d["el"])[2][msk]
                 r += [round(float(np.median(e)), 1), round(float(np.quantile(e, .9)), 1)]
             rows.append(r)
+        if not ublox:
+            continue
         e = np.hypot(d["est"][:, 0] - np.degrees(d["az"]), d["est"][:, 1] - np.degrees(d["el"]))[msk]   # filtered u-blox angle, no training
         rows.append([sub, "UBLOX_EST"] + [round(float(np.median(e)), 1), round(float(np.quantile(e, .9)), 1)] * 3)
     return rows
@@ -61,6 +64,10 @@ def write(cfg, d, E):
         w = csv.writer(f)
         w.writerow(["subset", "method", "rand5_median", "rand5_p90", "time5_median", "time5_p90", "lopo_median", "lopo_p90"])
         w.writerows(table12(d, E))
+    with open(out / "table12_extra_ols.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["subset", "method", "rand5_median", "rand5_p90", "time5_median", "time5_p90", "lopo_median", "lopo_p90"])
+        w.writerows(table12(d, E, EXTRA, ublox=False))
     rows = table14(d, E)
     with open(out / "table14_pairs.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

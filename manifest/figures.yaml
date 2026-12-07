@@ -31,7 +31,7 @@ figures:
   22: {status: implemented, module: aoa.chapters.ch05_estimators.figs_packet, function: fig22, file: results/figures/fig22_rff_kernel.png}
   23: {status: implemented, module: aoa.chapters.ch05_estimators.figs_packet, function: fig23, file: results/figures/fig23_learn_stage3.png, note: "RFF values differ slightly (independent RFF)"}
   24: {status: implemented, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig24, file: results/figures/fig24_protocols.png, note: "the file has no time stamps: the time-block panel is ordered by fold"}
-  25: {status: implemented, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig25, file: results/figures/fig25_cdf_protocols.png, check: "dotted u-blox est curve 5.4 / 12.0 (LOS), 21.0 / 53.7 deg (NLOS) as in the PDF", note: "RFF curves close, not identical (independent RFF)"}
+  25: {status: implemented, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig25, file: results/figures/fig25_cdf_protocols.png, check: "dotted u-blox est curve 5.4 / 12.0 (LOS), 21.0 / 53.7 deg (NLOS) as in the PDF", note: "RFF curves within 1.0 deg of the PDF at median and 90th percentile, not exact (original random features not recorded)"}
   26: {status: implemented, module: aoa.chapters.ch06_protocols.fig_protocols, function: fig26, file: results/figures/fig26_novelty.png}
   27: {status: implemented, module: aoa.chapters.ch07_uncertainty.tables_fig27, function: fig27, file: results/figures/fig27_calibration_lopo.png, note: "close to the PDF (C(0.9) A 0.91 against 0.93), not identical: independent RFF"}
   28: {status: implemented, module: aoa.chapters.ch08_weighting.figs, function: fig28, file: results/figures/fig28_wae_bars.png}
@@ -64,7 +64,7 @@ tables:
   9:  {status: drawn_in_latex, note: "symbols"}
   10: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table12, note: "medians of Table 12 (LOPO columns); the other rows are text"}
   11: {status: drawn_in_latex, note: "symbols"}
-  12: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table12, file: results/tables/table12_protocols.csv, check: "u-blox filtered rows (5.4 / 12.0, 21.0 / 53.7), MUSIC, PDDA and RBF LOPO cells equal the PDF; random and time-block RBF within 0.4 deg (shipped folds are approximate)", note: "RFF cells close, not identical (independent RFF); the csv also has OLS rows, which the PDF table omits"}
+  12: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table12, file: results/tables/table12_protocols.csv, check: "u-blox filtered rows (5.4 / 12.0, 21.0 / 53.7), MUSIC, PDDA and RBF LOPO cells equal the PDF; random and time-block RBF within 0.4 deg (shipped folds are approximate)", note: "RFF cells within 1.0 deg of the PDF, not exact: the original random features were not recorded (tests/test_table12_rff.py; docs/RECOVERY_FROM_PDF.md). OLS rows are in table12_extra_ols.csv, as the PDF table has none"}
   13: {status: drawn_in_latex, note: "text table with numbers of Table 12"}
   14: {status: implemented, module: aoa.chapters.ch06_protocols.tables, function: table14, file: results/tables/table14_pairs.csv, check: "RBF columns equal the PDF"}
   15: {status: drawn_in_latex, note: "symbols"}

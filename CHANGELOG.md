@@ -5,6 +5,9 @@
 - Figure 6: the CDF now has the dotted curves of the filtered u-blox angle `est`, as in the PDF; scatter and box colours follow the PDF.
 - Figure 5: one box per (tag position, anchor) pair present in each panel, separate y axes, as in the PDF (it is drawn from `est_raw`, like the PDF).
 - Test `tests/test_ublox.py`: u-blox numbers of Table 2 and Table 12 against the PDF.
+- Table 12: `table12_protocols.csv` has exactly the rows of the PDF table; OLS moved to `table12_extra_ols.csv`.
+- RFF cells of Table 12: documented as not exactly reproducible (original random features not recorded; 24 variants searched,
+  the shipped one is the closest) and guarded by `tests/test_table12_rff.py` (all cells within 1.0 deg; other cells exact).
 
 ## 1.1.0 - 2026-12-02 (first stable release)
 - Chapters 2-9 re-implemented from the PDF (tables and figures; see manifest/figures.yaml and docs/RECOVERY_FROM_PDF.md).

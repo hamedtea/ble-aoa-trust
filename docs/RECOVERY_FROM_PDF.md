@@ -31,9 +31,13 @@ Run `python main.py run --chapters ch05_estimators ch08_weighting ch09_position`
 
 ## Known differences
 
-* **RFF.** The PDF reports the frozen v0 RFF (LOPO median 16.8 / 23.0 deg). This repository's RFF is the independent re-implementation of Chapter 10
-  (16.2 / 22.7 deg, `results/tables/table12_protocols.csv`). RBF, OLS, MUSIC and PDDA are not affected. Do not mix the two RFF versions in one table.
-* **Time order.** The data file has no time stamps, so Figure 24 draws the time-block panel ordered by fold.
+* **RFF (Tables 12, 14, Figure 25).** Not exact, and cannot be made exact: the random features of the original run were not
+  recorded, and a different draw of the same model moves a cell by up to ~1.5 deg (search of 2026-12-07 below). With the shipped
+  setting (seed 0, width multiplier 1/sqrt 2) every Table 12 RFF cell is within 1.0 deg of the PDF (largest miss 0.9 deg,
+  time-block NLOS median); `tests/test_table12_rff.py` keeps it there. The random and time-block cells also inherit the
+  approximate folds (RBF, which has no random features, misses there by up to 0.4 deg). All other Table 12 cells are exact.
+* **OLS in Table 12.** The PDF table has no OLS row; `table12_protocols.csv` now has exactly the PDF rows and OLS is written
+  to `table12_extra_ols.csv`.
 * **Mixed scenario of Chapter 8** uses the (position, anchor) pairs that have both LOS and NLOS packets; this rule reproduces the tails of Table 18.
 
 If the original sources turn up, drop them into the chapter groups and compare with `manifest/figures.yaml` (`check:` fields list the numbers each item reproduces).
@@ -52,3 +56,19 @@ Fixed: `protocols.run_all` ignored `rff.bandwidth_multiplier/bandwidth_subsample
 - `data/raw/dfs_ipin2027.pkl` = the supplied joblib file, zlib-decompressed and re-pickled; `pk.npz` rebuilt: all old arrays identical, new `est` (filtered u-blox) and `ts`.
 - Chapters 5-6 use `rff.protocol_bandwidth_multiplier = 1/sqrt(2)` (best of 9 settings against 16 PDF cells; mean miss 0.4 deg, not exact). Chapters 7-10 keep 1.0.
 - time5 folds regenerated from time stamps agree with the shipped file for 99.7 % of packets (fold sizes identical); rand5 seed not found.
+
+## RFF search 2026-12-07 (Table 12, LOPO cells, the folds of which are exact)
+
+24 variants: random generator (NumPy PCG64 as in `rff.py`, or the legacy RandomState order of scikit-learn's RBFSampler),
+seed 0 / 1 / 42, width multiplier 1/sqrt 2 or 1.0, with or without intercept. PDF LOPO cells: LOS 16.8 / 36.6, NLOS 23.0 / 43.4.
+
+| setting | LOS med / p90 | NLOS med / p90 | sum of misses |
+|---|---|---|---|
+| PCG64, seed 0, 1/sqrt 2 (shipped) | 17.0 / 36.4 | 23.1 / 43.8 | 0.9 |
+| PCG64, seed 1, 1/sqrt 2 | 17.1 / 37.8 | 24.3 / 42.3 | 3.9 |
+| PCG64, seed 42, 1/sqrt 2 | 17.2 / 37.8 | 23.1 / 42.8 | 2.3 |
+| RandomState, seed 0, 1/sqrt 2 | 16.4 / 37.4 | 23.1 / 42.1 | 2.6 |
+| PCG64, seed 0, 1.0 | 16.2 / 35.1 | 22.7 / 42.0 | 3.8 |
+
+No variant is exact; the shipped one is the closest. The seed alone changes a cell by up to 1.5 deg, so the remaining
+0.1-0.4 deg LOPO misses are within the model's own sampling noise. An exact match would need the original feature draw.
