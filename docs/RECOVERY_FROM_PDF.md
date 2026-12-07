@@ -31,11 +31,10 @@ Run `python main.py run --chapters ch05_estimators ch08_weighting ch09_position`
 
 ## Known differences
 
-* **RFF (Tables 12, 14, Figure 25).** Not exact, and cannot be made exact: the random features of the original run were not
-  recorded, and a different draw of the same model moves a cell by up to ~1.5 deg (search of 2026-12-07 below). With the shipped
-  setting (seed 0, width multiplier 1/sqrt 2) every Table 12 RFF cell is within 1.0 deg of the PDF (largest miss 0.9 deg,
-  time-block NLOS median); `tests/test_table12_rff.py` keeps it there. The random and time-block cells also inherit the
-  approximate folds (RBF, which has no random features, misses there by up to 0.4 deg). All other Table 12 cells are exact.
+* **RFF (resolved in V1.1.1 by a fixed seed).** The random features of the original run were not recorded, so the original RFF cells
+  could not be reproduced (search below). Instead the repository fixes one RFF for every chapter (seed 0, width = median
+  heuristic x 1.0) and the tutorial was updated to its numbers (Tables 5, 12-14, 16, 18, 20-22, Figures 9, 22-25, 27-29, 31-32 and
+  the text of Chapters 1, 4-9, 11). Code and tutorial now agree exactly; `tests/test_tutorial_matches_code.py` checks it.
 * **OLS in Table 12.** The PDF table has no OLS row; `table12_protocols.csv` now has exactly the PDF rows and OLS is written
   to `table12_extra_ols.csv`.
 * **Mixed scenario of Chapter 8** uses the (position, anchor) pairs that have both LOS and NLOS packets; this rule reproduces the tails of Table 18.
@@ -54,7 +53,7 @@ Fixed: `protocols.run_all` ignored `rff.bandwidth_multiplier/bandwidth_subsample
 
 ## Update 2026-12-02 (raw file received)
 - `data/raw/dfs_ipin2027.pkl` = the supplied joblib file, zlib-decompressed and re-pickled; `pk.npz` rebuilt: all old arrays identical, new `est` (filtered u-blox) and `ts`.
-- Chapters 5-6 use `rff.protocol_bandwidth_multiplier = 1/sqrt(2)` (best of 9 settings against 16 PDF cells; mean miss 0.4 deg, not exact). Chapters 7-10 keep 1.0.
+- Chapters 5-6 use `rff.protocol_bandwidth_multiplier = 1/sqrt(2)` (best of 9 settings against 16 PDF cells; mean miss 0.4 deg, not exact). Chapters 7-10 keep 1.0. *(Superseded in V1.1.1: one RFF, seed 0, width x 1.0, everywhere; the tutorial was updated to it.)*
 - time5 folds regenerated from time stamps agree with the shipped file for 99.7 % of packets (fold sizes identical); rand5 seed not found.
 
 ## RFF search 2026-12-07 (Table 12, LOPO cells, the folds of which are exact)

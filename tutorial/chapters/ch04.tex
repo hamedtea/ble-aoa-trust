@@ -77,12 +77,12 @@ The offsets reach $28^\circ$ (mean $|\text{offset}|=10^\circ$, rms $13^\circ$) a
 Method & raw & cal. & raw & cal. & raw & cal. & raw & cal.\\\midrule
 OLS & 10.8 & 11.2 & 25.2 & 25.4 & 30.4 & 30.9 & 90.0 & 90.0\\
 MUSIC & 9.2 & 10.5 & 21.1 & 22.0 & 31.7 & 31.6 & 85.5 & 83.9\\
-PDDA & 9.7 & 10.6 & 26.4 & 28.2 & 32.3 & 31.8 & 91.0 & 90.3\\
+PDDA & 9.7 & 10.6 & 26.4 & 28.2 & 32.3 & 31.8 & 90.9 & 90.3\\
 RBF & 15.4 & 15.2 & 36.2 & 36.1 & 22.4 & 21.9 & 39.6 & 40.3\\
-RFF & 17.1 & 16.8 & 36.1 & 36.6 & 23.8 & 23.0 & 44.3 & 43.4\\\bottomrule
+RFF & 15.8 & 16.2 & 36.9 & 35.1 & 22.9 & 22.7 & 41.3 & 42.0\\\bottomrule
 \end{tabular}
 \end{table}
-\textbf{What the numbers say.} On LOS the median error rises by $0.4^\circ$ for OLS, $1.3^\circ$ for MUSIC and $0.9^\circ$ for PDDA (the 90th percentile by up to $1.8^\circ$); RBF and RFF change by $-0.2^\circ$ and $-0.3^\circ$, and on NLOS by $-0.5^\circ$ and $-0.8^\circ$, a few tenths of a degree and not a consistent gain. The ranking of the methods is the same with and without calibration. The phase residual (panel b) tells the same story once it is computed honestly: with offsets estimated from \emph{all} LOS packets the median $|$residual$|$ falls from $27^\circ$ to $25^\circ$, but that number flatters the calibration, because each packet helped to estimate the offsets that are then removed from it; with leave-one-position-out offsets it \emph{rises} to $29^\circ$.
+\textbf{What the numbers say.} On LOS the median error rises by $0.4^\circ$ for OLS, $1.3^\circ$ for MUSIC and $0.9^\circ$ for PDDA (the 90th percentile by up to $1.8^\circ$); RBF and RFF change by $-0.2^\circ$ and $+0.4^\circ$, and on NLOS by $-0.5^\circ$ and $-0.2^\circ$, a few tenths of a degree and not a consistent gain. The ranking of the methods is the same with and without calibration. The phase residual (panel b) tells the same story once it is computed honestly: with offsets estimated from \emph{all} LOS packets the median $|$residual$|$ falls from $27^\circ$ to $25^\circ$, but that number flatters the calibration, because each packet helped to estimate the offsets that are then removed from it; with leave-one-position-out offsets it \emph{rises} to $29^\circ$.
 
 \textbf{Why calibration does not help here.} The diagnostics behind these statements are in \texttt{analysis/calib\_diag.py}.
 \begin{enumerate}[itemsep=4pt,label=\arabic*.]
@@ -138,9 +138,9 @@ This list records what was changed while preparing the first public version (v0)
 \item \emph{Are the calibration offsets hardware?} The data cannot separate hardware offsets from a pointing bias of the reference direction, multipath and coupling.
 \item \emph{What is the I/Q sample period?} Not stated in the u-blox documents we have; $\hat\omega$ is therefore only given in rad/sample (the value in Hz would need the period).
 \item \emph{Why is the trust flag weaker than the radius alone?} AUROC 0.685 against 0.784.
-\item \emph{Why is the raw RFF uncertainty over-confident?} Coverage 0.21, against 0.93 (A) and 0.85 (B) after the calibration steps.
+\item \emph{Why is the raw RFF uncertainty over-confident?} Coverage 0.23, against 0.91 (A) and 0.83 (B) after the calibration steps.
 \item \emph{How can LOS accuracy approach the u-blox value?} Median $7.1^\circ$ for u-blox against $10.5$--$11.2^\circ$\par\PB\noindent
-for OLS, MUSIC and PDDA and $15$--$17^\circ$ for RBF and RFF.
+for OLS, MUSIC and PDDA and $15$--$16^\circ$ for RBF and RFF.
 \end{enumerate}
 \textbf{Tasks.}
 \begin{itemize}[itemsep=2pt]

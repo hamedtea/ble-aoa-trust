@@ -22,6 +22,7 @@ dist/
 *.npy
 *.npz
 !data/processed/folds.npz
+!data/processed/folds_v1_time5_perpair.npz
 archive/*.png
 archive/*.json
 *.aux

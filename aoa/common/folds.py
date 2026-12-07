@@ -1,9 +1,12 @@
 """Evaluation folds: random 5-fold, time-block 5-fold, leave-one-position-out (LOPO).
 
 The folds used for every number of the tutorial are SHIPPED in data/processed/folds.npz and loaded by
-load_folds(). The generators below document the rule and re-create the folds approximately:
+load_folds(). The generators below document the rule:
   lopo  : exact   (fold = 3 * gx + gy, the 8 tag positions)
-  time5 : 99.7 % identical (per (position, anchor), packets sorted by time, split in 5 equal blocks)
+  time5 : exact   (V1.1.1) per (position, anchor) pair: the packets of the pair are sorted by time stamp and cut into 5
+          contiguous blocks of equal size; fold k holds out the k-th time block of EVERY pair, so every anchor and every
+          position is in every fold (make_time5). The shipped V1.1.0 file followed this rule for 99.7 % of the packets
+          (22 border packets in the original packet order); it is kept in folds_v1_time5_perpair.npz.
   rand5 : NOT reproducible (the original seed was not recorded); use the shipped file.
 """
 import numpy as np
@@ -24,7 +27,7 @@ def make_time5(pos, anc, ts, k=5):
     fold = np.zeros(len(ts), int)
     for g in np.unique(key):
         i = np.where(key == g)[0]
-        rank = ts[i].argsort().argsort()
+        rank = np.argsort(np.argsort(ts[i], kind="stable"), kind="stable")
         fold[i] = np.minimum(rank * k // len(i), k - 1)
     return fold
 

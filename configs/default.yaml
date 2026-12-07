@@ -15,9 +15,8 @@ protocols: [rand5, time5, lopo]
 rff:
   features: 1500
   ridge: 1.0e-2
-  seed: 0
-  bandwidth_multiplier: 1.0            # Chapters 7-10 (Bayesian RFF; Chapter 10 numbers reproduce exactly with 1.0)
-  protocol_bandwidth_multiplier: 0.7071067811865476   # Chapters 5-6 (Tables 12, 14): s = median/sqrt(2); best of the 16 PDF numbers checked (see docs/RECOVERY_FROM_PDF.md)
+  seed: 0                              # THE random seed of the random Fourier features (frequencies and phases); one RFF for Chapters 5-10
+  bandwidth_multiplier: 1.0            # kernel width s = median pairwise feature distance x 1.0 (median heuristic)
   bandwidth_subsample: 1500
   bandwidth_seed: 1
 scales:

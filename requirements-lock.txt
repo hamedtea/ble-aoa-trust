@@ -1,0 +1,9 @@
+# V1.1.1 was built and tested with (Python 3.13.18, Linux): python main.py all --force; python -m pytest -q (44 passed)
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.5
+scikit-learn==1.9.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+pytest==9.1.1
+# tutorial PDF: TeX Live (pdflatex), see tutorial/README.md

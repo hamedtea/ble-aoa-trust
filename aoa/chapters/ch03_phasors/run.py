@@ -11,10 +11,10 @@ def run(cfg):
 
 
 def figures(cfg):
-    """Figure 8 (packet phasors). Figure 7 (A1 samples of one packet before/after the CFO correction) needs the raw I/Q samples, which are not in
-    data/interim/pk.npz; only the histogram of the estimated omega is drawn (fig07c_cfo_hist.png)."""
+    """Figures 7 and 8 (they read the raw I/Q samples once; without the raw file Figure 7 is reduced to a histogram)."""
     from . import fig_phasors
-    fig_phasors.fig8(cfg)
-    fig_phasors.fig7(cfg)
+    X = fig_phasors._raw(cfg)
+    fig_phasors.fig8(cfg, X=X)
+    fig_phasors.fig7(cfg, X=X)
     from .table_pattern import table3
     table3(cfg)

@@ -1,5 +1,5 @@
-"""Table 13: when is recognising the position good or bad? The verdicts are the tutorial's; every number in the
-evidence column is computed from Table 12 (results/cache/est_*.npz), so it follows this repository's results."""
+"""Table 13: when is recognising the position good or bad? Every number in the evidence column is computed from
+Table 12 (results/cache/est_*.npz); the tutorial prints exactly these rows."""
 from aoa.viz import text_tables
 
 
@@ -16,15 +16,13 @@ def rows(t12):
     ratio = [t12[k][4] / t12[k][0] for k in learn]
     nl_p90 = [t12[("NLOS", m)][5] for m in ("RBF", "RFF")]
     phy_p90 = [t12[("NLOS", m)][5] for m in ("MUSIC", "PDDA")]
-    ub = t12[("NLOS", "UBLOX_EST")][4]; nl_med = [t12[("NLOS", m)][4] for m in ("RBF", "RFF")]
     return [
         ("Fixed room, tag at positions seen in training (fingerprinting)", "good",
          f"random 5-fold median {_rng(r5)}°; the learned multipath helps where geometry fails"),
         ("Tag at a new position in the same room", "bad",
          f"LOPO median {_rng(lo)}°, {_rng(ratio)} times that of the random split"),
         ("NLOS packets", "mixed",
-         f"tail better than MUSIC and PDDA (LOPO 90th percentile {_rng(nl_p90, 0)}° against {_rng(phy_p90, 0)}°), "
-         f"median {_rng(nl_med)}° only on par with filtered u-blox ({ub:.1f}°)"),
+         f"tail better than MUSIC and PDDA (90th percentile {_rng(nl_p90, 0)}° against {_rng(phy_p90, 0)}°), median only on par with filtered u-blox"),
         ("Reporting accuracy with a random split", "bad",
          "optimistic: the test packets share position, angle and multipath with the training set"),
         ("New room or moved anchors", "bad",

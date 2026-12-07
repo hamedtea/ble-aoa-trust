@@ -72,15 +72,15 @@ the matrix form of the $1/\sigma^2$ weights of Eq.~(59); equal weights give the 
 
 \begin{center}\begin{minipage}{\textwidth}\centering\small
 \begin{minipage}{\textwidth}{\small\textbf{Table 20:} Best weighting per scenario at $K=10$ (position error in metres, median / 95th percentile).}\end{minipage}\par\smallskip
-\begin{tabular}{llp{7.2cm}}\toprule
-Scenario & $K$ & Best median / 95th percentile (m)\\\midrule
-LOS & 10 & PDDA + RFF-A 0.30 / 0.54; MUSIC + RFF-A 0.30 / 0.53\\
-NLOS & 10 & MUSIC + RFF-B 0.63 / 1.32 (OLS + own $\sigma$ 0.65 / 1.07; RFF + RFF-B has the best 95th: 0.80 / 1.02)\\
-mixed & 10 & MUSIC + own $\sigma$ 0.33 / 0.98 (PDDA + own $\sigma$ 0.33 / 0.97; RFF + own $\sigma$ has the best 95th: 0.71 / 0.96)\\\bottomrule
+\begin{tabular}{llll}\toprule
+Scenario & $K$ & Best median & Best 95th percentile\\\midrule
+LOS & 10 & PDDA + RFF-A: 0.29 / 0.54 & PDDA + own $\sigma$: 0.31 / 0.52\\
+NLOS & 10 & MUSIC + RFF-B: 0.64 / 1.31 & RBF + RFF-A: 0.90 / 1.08\\
+mixed & 10 & PDDA + own $\sigma$: 0.31 / 0.64 & PDDA + own $\sigma$: 0.31 / 0.64\\\bottomrule
 \end{tabular}
 \end{minipage}\end{center}
 
-\textbf{Full results.} Table~21 lists all 20 combinations at $K=10$. Equal weights are the weak point of the physics estimators on NLOS and mixed data (OLS 2.01\,/\,7.33\,m on NLOS in the table), because a few packets with a bad plane-wave fit dominate the mean; any of the three weightings brings the NLOS median to $0.63$--$0.68$\,m. This is the position-level counterpart of Table~18: own-$\sigma$ weights help the physics estimators most, whereas RBF and RFF change little with the weighting (NLOS median $0.80$--$0.95$\,m, 95th percentile $1.02$--$1.16$\,m) because their errors are systematic. On LOS the physics estimators are best (median $0.30$--$0.39$\,m against $0.47$--$0.74$\,m for RBF and RFF).
+\textbf{Full results.} Table~21 lists all 20 combinations at $K=10$. Equal weights are the weak point of the physics estimators on NLOS and mixed data (OLS 2.06\,/\,7.38\,m on NLOS in the table), because a few packets with a bad plane-wave fit dominate the mean; any of the three weightings brings the NLOS median to $0.64$--$0.67$\,m. This is the position-level counterpart of Table~18: own-$\sigma$ weights help the physics estimators most, whereas RBF and RFF change little with the weighting (NLOS median $0.84$--$0.95$\,m, 95th percentile $1.08$--$1.21$\,m) because their errors are systematic. On LOS the physics estimators are best (median $0.29$--$0.40$\,m against $0.50$--$0.71$\,m for RBF and RFF).
 
 
 
@@ -89,26 +89,26 @@ mixed & 10 & MUSIC + own $\sigma$ 0.33 / 0.98 (PDDA + own $\sigma$ 0.33 / 0.97; 
 \begin{minipage}{\textwidth}{\small\textbf{Table 21:} Plane-constrained localization, $K=10$ packets per anchor: position error in metres (median / 95th percentile).}\end{minipage}\par\smallskip
 \begin{tabular}{llccc}\toprule
 Estimator & Weights & LOS & NLOS & mixed\\\midrule
-OLS & equal & 0.35 / 1.11 & 2.01 / 7.33 & 1.09 / 4.51\\
- & RFF-A & 0.31 / 0.55 & 0.67 / 1.23 & 0.34 / 1.13\\
- & RFF-B & 0.30 / 0.57 & 0.65 / 1.23 & 0.34 / 1.06\\
- & own $\sigma$ & 0.31 / 0.58 & 0.65 / 1.07 & 0.34 / 0.98\\
-MUSIC & equal & 0.33 / 0.95 & 1.78 / 5.54 & 0.94 / 3.81\\
- & RFF-A & 0.30 / 0.53 & 0.67 / 1.31 & 0.34 / 1.16\\
- & RFF-B & 0.30 / 0.57 & 0.63 / 1.32 & 0.34 / 1.11\\
- & own $\sigma$ & 0.30 / 0.56 & 0.65 / 1.09 & 0.33 / 0.98\\
-PDDA & equal & 0.39 / 1.84 & 1.67 / 6.53 & 1.05 / 3.59\\
- & RFF-A & 0.30 / 0.54 & 0.67 / 1.20 & 0.35 / 1.03\\
- & RFF-B & 0.30 / 0.58 & 0.64 / 1.23 & 0.34 / 0.98\\
- & own $\sigma$ & 0.30 / 0.57 & 0.68 / 1.09 & 0.33 / 0.97\\
-RBF & equal & 0.70 / 0.94 & 0.95 / 1.15 & 0.83 / 1.06\\
- & RFF-A & 0.58 / 0.79 & 0.89 / 1.07 & 0.70 / 0.99\\
- & RFF-B & 0.47 / 0.81 & 0.83 / 1.08 & 0.61 / 0.97\\
- & own $\sigma$ & 0.69 / 0.87 & 0.89 / 1.08 & 0.76 / 1.02\\
-RFF & equal & 0.74 / 0.94 & 0.89 / 1.16 & 0.80 / 1.07\\
- & RFF-A & 0.60 / 0.86 & 0.82 / 1.05 & 0.70 / 0.98\\
- & RFF-B & 0.47 / 0.89 & 0.80 / 1.02 & 0.59 / 0.98\\
- & own $\sigma$ & 0.67 / 0.88 & 0.84 / 1.02 & 0.71 / 0.96\\\bottomrule
+OLS & equal & 0.36 / 1.22 & 2.06 / 7.38 & 1.17 / 4.19\\
+ & RFF-A & 0.30 / 0.55 & 0.67 / 1.26 & 0.37 / 0.79\\
+ & RFF-B & 0.30 / 0.58 & 0.64 / 1.22 & 0.32 / 0.72\\
+ & own $\sigma$ & 0.32 / 0.54 & 0.65 / 1.19 & 0.33 / 0.65\\
+MUSIC & equal & 0.33 / 0.93 & 1.78 / 5.46 & 1.10 / 3.10\\
+ & RFF-A & 0.30 / 0.54 & 0.67 / 1.36 & 0.36 / 0.83\\
+ & RFF-B & 0.30 / 0.58 & 0.64 / 1.31 & 0.31 / 0.73\\
+ & own $\sigma$ & 0.33 / 0.53 & 0.65 / 1.25 & 0.32 / 0.66\\
+PDDA & equal & 0.40 / 1.76 & 1.66 / 6.58 & 1.08 / 3.41\\
+ & RFF-A & 0.29 / 0.54 & 0.66 / 1.21 & 0.36 / 0.77\\
+ & RFF-B & 0.29 / 0.58 & 0.64 / 1.18 & 0.32 / 0.71\\
+ & own $\sigma$ & 0.31 / 0.52 & 0.67 / 1.18 & 0.31 / 0.64\\
+RBF & equal & 0.70 / 0.94 & 0.95 / 1.15 & 0.81 / 1.02\\
+ & RFF-A & 0.62 / 0.81 & 0.90 / 1.08 & 0.73 / 0.89\\
+ & RFF-B & 0.50 / 0.81 & 0.86 / 1.10 & 0.54 / 0.85\\
+ & own $\sigma$ & 0.60 / 0.81 & 0.91 / 1.10 & 0.66 / 0.89\\
+RFF & equal & 0.71 / 0.94 & 0.93 / 1.21 & 0.78 / 1.06\\
+ & RFF-A & 0.63 / 0.85 & 0.88 / 1.12 & 0.70 / 0.93\\
+ & RFF-B & 0.52 / 0.89 & 0.84 / 1.14 & 0.54 / 0.91\\
+ & own $\sigma$ & 0.59 / 0.84 & 0.89 / 1.13 & 0.64 / 0.91\\\bottomrule
 \end{tabular}
 \end{minipage}\end{center}
 
@@ -124,22 +124,22 @@ RFF & equal & 0.74 / 0.94 & 0.89 / 1.16 & 0.80 / 1.07\\
 \begin{minipage}{\textwidth}{\small\textbf{Table 22:} Best weighting per scenario and $K$ (position error in metres, median / 95th percentile).}\end{minipage}\par\smallskip
 \begin{tabular}{llll}\toprule
 Scenario & $K$ & Best median & Best 95th percentile\\\midrule
-LOS & 5 & PDDA + own $\sigma$: 0.29 / 0.63 & MUSIC + RFF-A: 0.30 / 0.59\\
-LOS & 10 & PDDA + RFF-A: 0.30 / 0.54 & MUSIC + RFF-A: 0.30 / 0.53\\
-NLOS & 5 & MUSIC + own $\sigma$: 0.65 / 1.29 & RFF + RFF-A: 0.83 / 1.12\\
-NLOS & 10 & MUSIC + RFF-B: 0.63 / 1.32 (OLS + own $\sigma$: 0.65 / 1.07) & RFF + RFF-B: 0.80 / 1.02\\
-mixed & 5 & PDDA + own $\sigma$: 0.35 / 1.08 & RBF + RFF-B: 0.60 / 1.04\\
-mixed & 10 & MUSIC + own $\sigma$: 0.33 / 0.98 (PDDA + own $\sigma$: 0.33 / 0.97) & RFF + own $\sigma$: 0.71 / 0.96\\\bottomrule
+LOS & 5 & PDDA + RFF-B: 0.30 / 0.63 & MUSIC + own $\sigma$: 0.33 / 0.58\\
+LOS & 10 & PDDA + RFF-A: 0.29 / 0.54 & PDDA + own $\sigma$: 0.31 / 0.52\\
+NLOS & 5 & MUSIC + own $\sigma$: 0.67 / 1.49 & RBF + RFF-A: 0.91 / 1.15\\
+NLOS & 10 & MUSIC + RFF-B: 0.64 / 1.31 & RBF + RFF-A: 0.90 / 1.08\\
+mixed & 5 & PDDA + own $\sigma$: 0.33 / 0.74 & MUSIC + own $\sigma$: 0.34 / 0.73\\
+mixed & 10 & PDDA + own $\sigma$: 0.31 / 0.64 & PDDA + own $\sigma$: 0.31 / 0.64\\\bottomrule
 \end{tabular}
 \end{minipage}\end{center}
 
-Over all scenarios and $K=5,10$ the physics estimators (MUSIC, OLS, PDDA) with own $\sigma$ are the best all-round choice (median about $0.44$\,m, 95th percentile about $0.94$\,m); PDDA with RFF-A is next ($0.44/0.99$\,m). RFF with RFF-A has the best NLOS 95th percentile at $K=5$ ($1.12$\,m) but a higher median ($0.83$\,m), and on NLOS and mixed data the RBF/RFF estimators have the best 95th percentile in all four cases (about $1.0$--$1.1$\,m; on mixed data with $K=10$ PDDA with own $\sigma$ is within $0.01$\,m). Equal weights for OLS, MUSIC and PDDA on NLOS or mixed data give 95th percentiles of $3.6$--$8.6$\,m and should be avoided: on NLOS the role of weighting is to bring the accuracy from the metre level to the decimetre level, and RBF/RFF are competitors there. For RBF/RFF any weighting gives a 95th percentile of about $0.8$--$1.2$\,m (RFF-B gives the best median for them, $0.63$\,m on average), and equal weights give the worst median ($0.82$\,m). At $K=1$ the NLOS 95th percentile of the physics estimators is $13$--$21$\,m under all weightings, since a single packet has nothing to fuse. Differences among the top choices are at the centimetre level, within what eight positions can resolve. Figure~32 shows the complete error distributions.
+Over all scenarios and $K=5,10$ the physics estimators (MUSIC, OLS, PDDA) with own $\sigma$ are the best all-round choice (median about $0.44$\,m, 95th percentile about $0.86$\,m); PDDA with RFF-B is next ($0.43/0.88$\,m). On NLOS the RBF/RFF estimators have the best 95th percentile at both $K$ (RBF with RFF-A: $1.15$\,m at $K=5$ and $1.08$\,m at $K=10$, against $1.38$ and $1.18$\,m for the best physics combination), at a higher median ($0.91$ and $0.90$\,m); on mixed data the physics estimators with own $\sigma$ have the best 95th percentile ($0.73$ and $0.64$\,m). Equal weights for OLS, MUSIC and PDDA on NLOS or mixed data give 95th percentiles of $3.1$--$9.1$\,m and should be avoided: on NLOS the role of weighting is to bring the accuracy from the metre level to the decimetre level, and RBF/RFF are competitors there. For RBF/RFF any weighting gives a 95th percentile of about $0.8$--$1.3$\,m (RFF-B gives the best median for them, $0.63$\,m on average), and equal weights give the worst median ($0.82$\,m). At $K=1$ the NLOS 95th percentile of the physics estimators is $10$--$15$\,m under all weightings, since a single packet has nothing to fuse. Differences among the top choices are at the centimetre level, within what eight positions can resolve. Figure~32 shows the complete error distributions.
 
 \begin{center}\includegraphics[width=0.72\textwidth]{fig32.png}\par\smallskip
 \begin{minipage}{\textwidth}\small\textbf{Figure 32:} Position-error CDFs, $K=10$, rows: LOS, NLOS, mixed; columns: estimators; curves: the four weightings. On NLOS the CDFs of the physics estimators with equal weights have very long tails.\end{minipage}\end{center}
 
 \begin{todobox}[To do: a confidence-aware position estimator (a direction that was dropped)]
-A confidence-aware RBF position estimator was explored: a conformal calibration of the Bayesian RBF variance, propagated to a floor-point region as in Eqs.~(63)--(64). The raw RBF variance is about 3 times overconfident (coverage $0.36$, against $0.21$ for the raw RFF variance in Section~7.3) and carries almost no rank information (Spearman $0.05$, NLOS AUROC $0.51$; for the RFF variance the Spearman correlation is $0.55$, see the box in Section~7.3); the calibrated regions had a radius of $45$--$56^\circ$, a sharpness gain only through LOS/NLOS adaptivity. The direction was dropped in favour of flags for single-anchor estimates (Chapter~10). Reopening it would need:
+A confidence-aware RBF position estimator was explored: a conformal calibration of the Bayesian RBF variance, propagated to a floor-point region as in Eqs.~(63)--(64). The raw RBF variance is about 3 times overconfident (coverage $0.36$, against $0.23$ for the raw RFF variance in Section~7.3) and carries almost no rank information (Spearman $0.05$, NLOS AUROC $0.51$; for the RFF variance the Spearman correlation is $0.49$, see the box in Section~7.3); the calibrated regions had a radius of $45$--$56^\circ$, a sharpness gain only through LOS/NLOS adaptivity. The direction was dropped in favour of flags for single-anchor estimates (Chapter~10). Reopening it would need:
 \begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\topsep}{2pt}
 \item a variance with rank information (Spearman clearly above $0.05$), for example the RFF variance of Chapter~7 instead of the RBF one;
 \item its recalibration by method A or B (Section~7.4), with the coverage checked per held-out position before it is propagated;
