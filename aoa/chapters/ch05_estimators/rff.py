@@ -2,7 +2,11 @@
 
 phi(f) = sqrt(2/D) cos(f Z^T / s + b), Z ~ N(0, 1), b ~ U(0, 2 pi); s = median pairwise distance of a training
 subsample times a multiplier; ridge lambda. The class keeps the Cholesky factor so that chapter 7 can compute the
-Bayesian predictive variance without refitting."""
+Bayesian predictive variance without refitting.
+
+ONE RFF for the whole tutorial (Chapters 5-10): build it with RFF.from_cfg(cfg), which takes the seed of the random
+features (rff.seed, NumPy default_rng: first Z, then b), D, lambda, the width multiplier and the subsample (size, seed)
+of the median heuristic from configs/default.yaml. The numbers printed in the tutorial are those of this configuration."""
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
 
@@ -13,6 +17,14 @@ class RFF:
         self.Z0 = rng.standard_normal((D, n_in))
         self.B0 = rng.uniform(0, 2 * np.pi, D)
         self.D, self.ridge, self.bw_mult, self.bw_sub, self.bw_seed = D, ridge, bw_mult, bw_sub, bw_seed
+
+    @staticmethod
+    def from_cfg(cfg, **override):
+        r = dict(cfg["rff"]) if cfg else {}
+        kw = dict(seed=r.get("seed", 0), D=r.get("features", 1500), ridge=r.get("ridge", 1e-2), bw_mult=r.get("bandwidth_multiplier", 1.0),
+                  bw_sub=r.get("bandwidth_subsample", 1500), bw_seed=r.get("bandwidth_seed", 1))
+        kw.update(override)
+        return RFF(**kw)
 
     def phi(self, f):
         return np.sqrt(2 / self.D) * np.cos(f @ (self.Z0.T / self.s) + self.B0)

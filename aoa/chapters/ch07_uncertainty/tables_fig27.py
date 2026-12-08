@@ -40,7 +40,7 @@ def table16(cfg):
         w = csv.writer(f)
         w.writerow(["quantity", "raw", "A", "B"])
         for k in S["raw"]:
-            w.writerow([k] + [round(float(S[m][k]), 3) for m in ("raw", "A", "B")])
+            w.writerow([k] + [round(float(S[m][k]), 4) for m in ("raw", "A", "B")])
     return S
 
 
@@ -70,7 +70,7 @@ def fig27(cfg):
         a.bar(np.arange(len(order)) + (i - 1) * w, [(z2[m][pos == q] <= Q90).mean() for q in order], w, color=style.METHOD[m], label=LAB[m])
     a.axhline(.9, color="k", ls="--", lw=1); a.set_xticks(range(len(order)))
     a.set_xticklabels(["(%d,%d)" % (q // 3, q % 3) for q in order], rotation=60); a.set_title("90% coverage per held-out position"); a.legend(fontsize=7)
-    a = ax[1, 0]; a.plot([0, 35], [0, 35], "k:", lw=1)
+    a = ax[1, 0]; a.plot([0, 40], [0, 40 * np.sqrt(np.log(2))], "k--", lw=1, label="ideal (median error = 0.83 sigma_2D)")
     for m in sg:
         s2 = np.hypot(*sg[m]); b = np.array_split(np.argsort(s2), 10)
         a.plot([np.median(s2[i]) for i in b], [np.median(e2[i]) for i in b], "o-", color=style.METHOD[m], label=LAB[m])

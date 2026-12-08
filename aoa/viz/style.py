@@ -13,7 +13,7 @@ SIDE = 1.763
 
 def apply(size=15, **extra):
     fam = "Inter" if any(f.name == "Inter" for f in font_manager.fontManager.ttflist) else "DejaVu Sans"
-    plt.rcParams.update({"font.family": fam, "font.size": size, "axes.labelsize": size, "axes.titlesize": size + 1,
+    plt.rcParams.update({"font.family": [fam, "DejaVu Sans"], "font.size": size, "axes.labelsize": size, "axes.titlesize": size + 1,
                          "xtick.labelsize": size - 1.5, "ytick.labelsize": size - 1.5, "legend.fontsize": size - 2.5, "axes.linewidth": 1.1, **extra})
     return plt
 

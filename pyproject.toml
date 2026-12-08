@@ -5,8 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 license = "MIT OR Apache-2.0"
 name = "ble-aoa-trust"
-version = "0.1.0"
-description = "Nested-protocol trust, sigma-EC and gated validity for BLE angle-of-arrival positioning (V0)"
+version = "1.1.1"
+description = "Nested-protocol trust, sigma-EC and gated validity for BLE angle-of-arrival positioning (V1.1.1)"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26", "scipy>=1.11", "pandas>=2.0", "scikit-learn>=1.3", "matplotlib>=3.8", "pyyaml>=6"]

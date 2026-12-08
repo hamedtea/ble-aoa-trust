@@ -1,0 +1,8 @@
+# minimum versions (python >= 3.10); the exact versions this release was built and tested with are in requirements-lock.txt
+numpy>=1.26
+scipy>=1.11
+pandas>=2.0
+scikit-learn>=1.3
+matplotlib>=3.8
+pyyaml>=6
+pytest>=8

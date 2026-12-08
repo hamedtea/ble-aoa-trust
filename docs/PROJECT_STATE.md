@@ -47,3 +47,10 @@ Files that implement the frozen sections: code/ch11_analysis (flags_opt, fig_opt
 - Chapters 8-12 are now 7-11; Tables >=17 shift by -2 (old Tables 15, 16 removed), Figures >=28 by -1 (old Figure 27 removed); equations unchanged; pages after old p. 50 shift by -1: PDF 94 pages (was 95). Chapter 7 mentions on old pp. 32, 33, 47 now cite Table 12. Old Chapter 11 sections 11.1-11.6 (freeze) changed only in chapter/section/table/figure numbers (now 10.1-10.6, Tables 23-26, Figures 33-38).
 - Repository: ch07_results removed (its median-error table now runs in the figures stage of ch06_protocols); ch08..ch11 renamed ch07_uncertainty, ch08_weighting [stub], ch09_position, ch10_trust; Table functions table25/table26/table30; manifest/README/LOST_CODE/tests updated.
 - LaTeX project: tutorial_v3/latex_project (main.tex; real LaTeX for Chapter 1 and Chapters 8-11; legacy pages 1-4 and 7-57 through pdfpages).
+
+## 2026-12-02: recovery from the PDF (V1 candidate)
+- LaTeX of Chapters 2-7 regenerated from the final PDF (tutorial/chapters/ch02-ch07.tex; page starts match, 94 pages).
+- Code of Chapters 2-9 re-implemented from the PDF and checked against its numbers (docs/RECOVERY_FROM_PDF.md; manifest/figures.yaml statuses implemented / partial / not_reproducible).
+- Open: the filtered u-blox angle `est` and the raw I/Q samples are not in the repository (Table 2 filtered rows, Figure 7 a-b, Table 3, u-blox rows of Table 12); the frozen v0 RFF (16.8 / 23.0 deg) differs from the independent RFF (16.2 / 22.7 deg).
+- 2026-12-02: V1.1.0 prepared: raw joblib read directly, filtered u-blox angle and time stamps in pk.npz, Table 2 / Table 12 u-blox rows / Fig 7 exact, RFF width 1/sqrt2 for Chapters 5-6, CHANGELOG added, versions bumped to 1.1.0.
+- 2026-12-07: V1.1.1 released: RFF seed 0 for the whole tutorial, time-block folds = k-th time block of every (position, anchor) pair, every data figure drawn by the code, tutorial rebuilt from LaTeX (94 pages), requirements files added.

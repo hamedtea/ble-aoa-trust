@@ -45,7 +45,7 @@ def run_all(d, fold, cfg=None, which=("ols", "music", "pdda", "rbf", "rff"), cal
                 p, _ = m.predict(fte)
                 out["rbf"]["az"][te], out["rbf"]["el"][te] = cos_to_angles(p[:, 0], p[:, 1])
             if "rff" in which:
-                m = RFF(seed=r.get("seed", 0), D=r.get("features", 1500), ridge=r.get("ridge", 1e-2)).fit(ftr, T[tri])
+                m = RFF.from_cfg(cfg).fit(ftr, T[tri])
                 p, _ = m.predict(fte)
                 out["rff"]["az"][te], out["rff"]["el"][te] = cos_to_angles(p[:, 0], p[:, 1])
     return out

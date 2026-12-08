@@ -79,3 +79,5 @@ def figures(cfg):
         w = csv.writer(f); w.writerow(["scenario", "K", "best_median", "best_p95"]); w.writerows(table22(res))
     figs.fig30(cfg); figs.fig31(cfg, res)
     figs.fig32(cfg)
+    from aoa.viz.text_tables import symbol_table
+    symbol_table(cfg, 19, "table19_position_parameters")

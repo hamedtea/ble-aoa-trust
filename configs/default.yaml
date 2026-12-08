@@ -1,6 +1,6 @@
 # Default configuration of the BLE AoA trust pipeline (dataset dfs_ipin2027, anchor board ANT-B10).
 paths:
-  raw: data/raw/dfs_ipin2027.pkl        # not tracked; pickle (restricted unpickler) with keys room_3000 and room_7000
+  raw: data/raw/dfs_ipin2027.joblib        # not tracked; pickle (restricted unpickler) with keys room_3000 and room_7000
   interim: data/interim
   processed: data/processed             # folds.npz is shipped here
   results: results
@@ -15,8 +15,8 @@ protocols: [rand5, time5, lopo]
 rff:
   features: 1500
   ridge: 1.0e-2
-  seed: 0
-  bandwidth_multiplier: 1.0
+  seed: 0                              # THE random seed of the random Fourier features (frequencies and phases); one RFF for Chapters 5-10
+  bandwidth_multiplier: 1.0            # kernel width s = median pairwise feature distance x 1.0 (median heuristic)
   bandwidth_subsample: 1500
   bandwidth_seed: 1
 scales:

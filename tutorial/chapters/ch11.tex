@@ -12,14 +12,14 @@
 \begin{itemize}\setlength\itemsep{1pt}
 \item The square array layout and the phase sign were chosen by phase coherence, not by a documented reference; the single-source plane-wave model ignores mutual coupling and element patterns, and the amplitudes are discarded for the angle. The per-antenna offsets did not help under LOPO.
 \item The plane-constrained position assumes known anchor and tag heights (an error $dz$ gives about $dz\tan(\text{angle})$); the Jacobian propagation of Eqs.~(63)--(66) is first-order.
-\item On NLOS packets the learning-based estimators (RBF $21.9^\circ$, RFF $23.0^\circ$) beat the plane-wave ones ($31$--$32^\circ$) but not the constant mean direction ($20.2^\circ$); a gain over MUSIC is therefore not a skill.
+\item On NLOS packets the learning-based estimators (RBF $21.9^\circ$, RFF $22.7^\circ$) beat the plane-wave ones ($31$--$32^\circ$) but not the constant mean direction ($20.2^\circ$); a gain over MUSIC is therefore not a skill.
 \end{itemize}
 \textbf{Uncertainty, flags and the gated scenario.}
 \begin{itemize}\setlength\itemsep{1pt}
 \item \textbf{Leakage.} The pipeline of Chapter~10 is nested: in every outer fold the RFF, the scales of methods A and B, the trust model with $t^\ast$ and the map $\kappa$ are rebuilt from the inner folds, so the first-order leakage is removed. Choices made once on all data remain: $C=0.05$, the 79\% quantile $\tau_q$, $\tau_\zeta=1.14$ and $c=2.15$; the map $\kappa$ of the gated scenario is fitted in sample on the inner packets.
 \item \textbf{The trust score is only approximately calibrated}: its reliability curve is close to the diagonal, not on it (Figures~33--35), and it was not recalibrated (isotonic or Platt).
 \item \textbf{$\sigma$-EC depends on $\tau_\zeta$.} The class shares move strongly with the threshold (overconfident NLOS packets under LOPO: 683 at $\tau_\zeta=1.14$, 18 at 1.19), and $\sigma$-EC alone is not a selector (precision $75$--$85\%$ under LOPO); $\sigma_C$ enters only through $\zeta$, a function of $\sigma_r$ alone.
-\item \textbf{The conformal bound is approximate.} Exchangeability does not hold between the packets of one position, and a new position breaks it, so the coverage at $\hat q$ is $89$--$97\%$ for most sets and $80\%$ for NLOS with time-block folds, not a guarantee.
+\item \textbf{The conformal bound is approximate.} Exchangeability does not hold between the packets of one position, and a new position breaks it, so the coverage at $\hat q$ is $89$--$97\%$ for most sets and $81\%$ for NLOS with time-block folds, not a guarantee.
 \item \textbf{The gated scenario was run once} ($\tau_{\mathrm{req}}=15$~dm, 90\%). The yield under LOPO is low (22, 3 and 13\% for LOS, NLOS and mixed) and the valid packets sit at few positions (LOS: 82\% at $(1.763,0)$ and 0--6\% at most others).
 \end{itemize}
 
@@ -85,7 +85,7 @@ Every ``To do'' box of the tutorial is listed here by chapter; the boxes in the 
 \end{itemize}
 
 \subsection{Structure of the code as a repository}
-The scripts of the study live in one analysis folder and the sources of the tutorial in a second one. Figure~45 shows how they are organised as a public repository. Version V0 of the repository implements Chapter~10 and everything it needs; the estimators of Chapter~5 other than the RFF, Chapter~8 and the fusion of Chapter~9 are not included because their sources were lost. The layout follows the tutorial: a \texttt{main.py} that runs everything, a package of \emph{preprocessors}, shared \emph{helpers} (folds, metrics, caching) and \emph{visualization helpers}, and one group of \texttt{.py} files for each chapter. The rules are:
+The scripts of the study live in one analysis folder and the sources of the tutorial in a second one. Figure~45 shows how they are organised as a public repository. The repository implements every chapter (Chapters~2--9 were re-implemented after their sources were lost) and uses one RFF configuration, with the random features drawn from seed 0, for Chapters~5--10, so every number of this tutorial is the output of that code. The layout follows the tutorial: a \texttt{main.py} that runs everything, a package of \emph{preprocessors}, shared \emph{helpers} (folds, metrics, caching) and \emph{visualization helpers}, and one group of \texttt{.py} files for each chapter. The rules are:
 \begin{enumerate}\setlength\itemsep{1pt}
 \item \textbf{One group per chapter.} A chapter module exposes \texttt{run(cfg)}, which computes and caches its results, and \texttt{figures(cfg)}, which only reads the cache and plots; the plotting code itself lives in \texttt{viz/}.
 \item \textbf{Chapters reuse earlier chapters, never later ones.} A chapter lists what it needs in \texttt{requires} (Table~32); \texttt{main.py} runs the required chapters first and skips those whose cache is up to date. A function that a later chapter would have to import from an earlier one in the wrong direction (for example the folds of Chapter~6 used by Chapter~5) moves to \texttt{common/}; a test checks that no chapter imports a higher-numbered one.
@@ -127,7 +127,7 @@ ble-aoa-trust/\\
 \textbar-- tests/\hfill\textrm{unit and regression tests; test\_imports.py (no backward import)}\\
 \textbar-- tutorial/\hfill\textrm{LaTeX sources of the chapters that exist as LaTeX}\\
 \textbar-- archive/\hfill\textrm{superseded scripts, kept for history, never imported}\\
-`-- docs/\hfill\textrm{LOST\_CODE.md, IMPROVEMENTS.md, PROJECT\_STATE.md}
+`-- docs/\hfill\textrm{RECOVERY\_FROM\_PDF.md, IMPROVEMENTS.md, PROJECT\_STATE.md}
 \end{minipage}\par\smallskip
 \begin{minipage}{\textwidth}\small\textbf{Figure 45:} Proposed layout of the repository: \texttt{main.py}, preprocessors, shared helpers, visualization helpers and one module group per chapter.\end{minipage}
 \end{figure}

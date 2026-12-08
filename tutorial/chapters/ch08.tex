@@ -44,26 +44,26 @@ Table~18 gives the $K=10$ results, Figure~28 the bars (median, whisker to the 95
 \begin{minipage}{\textwidth}{\small\textbf{Table 18:} Angle-level weighted fusion, $K=10$ packets per anchor: 2D angle error in degrees (median / 95th percentile).}\end{minipage}\par\smallskip
 \begin{tabular}{llccc}\toprule
 Estimator & Weights & LOS & NLOS & mixed\\\midrule
-OLS & equal & 7.0 / 15.3 & 20.4 / 49.1 & 12.7 / 32.2\\
- & RFF-A & 7.0 / 14.3 & 19.5 / 44.9 & 10.9 / 29.3\\
- & RFF-B & 7.3 / 14.8 & 18.1 / 50.4 & 9.4 / 27.6\\
- & own $\sigma$ & 7.4 / 13.3 & 15.0 / 31.2 & 8.6 / 21.9\\
-MUSIC & equal & 6.9 / 13.3 & 19.1 / 50.3 & 12.6 / 31.1\\
- & RFF-A & 6.9 / 12.5 & 18.1 / 45.9 & 10.9 / 28.2\\
- & RFF-B & 7.3 / 13.0 & 17.0 / 49.8 & 9.9 / 28.1\\
- & own $\sigma$ & 7.6 / 13.0 & 15.3 / 32.2 & 9.4 / 23.0\\
-PDDA & equal & 7.5 / 22.4 & 19.2 / 48.3 & 12.8 / 32.7\\
- & RFF-A & 7.3 / 23.2 & 18.4 / 44.2 & 10.6 / 30.9\\
- & RFF-B & 7.7 / 21.3 & 17.2 / 46.9 & 9.3 / 28.4\\
- & own $\sigma$ & 7.3 / 19.5 & 16.2 / 31.9 & 8.8 / 25.4\\
-RBF & equal & 11.6 / 34.5 & 19.6 / 38.1 & 15.7 / 35.9\\
- & RFF-A & 11.9 / 34.3 & 19.4 / 38.2 & 15.5 / 35.7\\
- & RFF-B & 12.6 / 34.2 & 19.2 / 37.5 & 15.2 / 35.4\\
- & own $\sigma$ & 15.3 / 34.8 & 18.9 / 35.9 & 16.8 / 35.0\\
-RFF & equal & 13.5 / 33.1 & 17.7 / 37.6 & 16.0 / 35.5\\
- & RFF-A & 14.1 / 32.9 & 17.6 / 37.0 & 16.0 / 34.6\\
- & RFF-B & 14.8 / 32.8 & 18.2 / 36.6 & 16.5 / 34.4\\
- & own $\sigma$ & 16.5 / 33.8 & 18.3 / 35.4 & 17.2 / 34.5\\\bottomrule
+OLS & equal & 7.0 / 15.7 & 20.8 / 51.7 & 12.3 / 30.9\\
+ & RFF-A & 7.0 / 14.9 & 20.4 / 47.1 & 11.1 / 28.8\\
+ & RFF-B & 7.5 / 15.4 & 19.2 / 52.8 & 9.7 / 28.1\\
+ & own $\sigma$ & 6.9 / 11.6 & 15.1 / 33.4 & 7.8 / 18.2\\
+MUSIC & equal & 6.9 / 13.7 & 19.6 / 51.2 & 12.1 / 31.0\\
+ & RFF-A & 7.0 / 13.2 & 19.0 / 47.3 & 10.8 / 28.1\\
+ & RFF-B & 7.7 / 13.7 & 17.9 / 52.6 & 9.9 / 27.5\\
+ & own $\sigma$ & 7.3 / 11.6 & 15.3 / 34.8 & 8.4 / 18.5\\
+PDDA & equal & 7.3 / 22.6 & 19.5 / 50.2 & 12.1 / 33.4\\
+ & RFF-A & 7.3 / 23.2 & 18.6 / 46.5 & 10.7 / 32.0\\
+ & RFF-B & 7.8 / 23.9 & 17.6 / 49.4 & 9.6 / 28.8\\
+ & own $\sigma$ & 6.9 / 12.2 & 15.6 / 33.3 & 7.7 / 20.6\\
+RBF & equal & 11.4 / 34.5 & 19.6 / 38.1 & 15.2 / 35.9\\
+ & RFF-A & 11.8 / 34.3 & 19.3 / 38.0 & 15.0 / 35.8\\
+ & RFF-B & 12.6 / 34.5 & 19.5 / 37.4 & 15.0 / 35.7\\
+ & own $\sigma$ & 12.9 / 34.2 & 19.0 / 37.2 & 14.6 / 35.4\\
+RFF & equal & 12.7 / 33.3 & 19.7 / 38.5 & 15.9 / 35.9\\
+ & RFF-A & 13.0 / 33.3 & 19.8 / 38.2 & 15.8 / 35.6\\
+ & RFF-B & 13.8 / 33.4 & 20.0 / 36.7 & 15.7 / 35.2\\
+ & own $\sigma$ & 13.9 / 33.5 & 19.6 / 37.3 & 15.8 / 35.4\\\bottomrule
 \end{tabular}
 \end{minipage}\end{center}
 
@@ -72,7 +72,7 @@ Weighting helps on NLOS and mixed data, where the packets differ most (on LOS it
 \begin{center}\includegraphics[width=0.72\textwidth]{fig28.png}\par\smallskip
 \begin{minipage}{\textwidth}\small\textbf{Figure 28:} 2D angle error for $K=5$ (top) and $K=10$ (bottom) packets per anchor. Bars: median for equal, RFF-A, RFF-B and own-$\sigma$ weights; dots: 95th percentile; star: best median; pink ring: best 95th percentile.\end{minipage}\end{center}
 
-\textbf{Observations.} (i) The physics-based estimators gain strongly from own-$\sigma$ weights, e.g.\ mixed, $K=10$, median/95th percentile: OLS $12.7/32.2^\circ\to8.6/21.9^\circ$; on NLOS the OLS 95th percentile falls from $49.1^\circ$ to $31.2^\circ$. Own $\sigma$ gives the best 95th percentile for OLS and PDDA in all scenarios and for MUSIC in all but LOS with $K=10$, where RFF-A is marginally better; on LOS the median gain is within $1^\circ$. (ii) RBF and RFF gain at most $0.7^\circ$ in the median and $3.4^\circ$ in the 95th percentile from any weighting, and own $\sigma$ gives a worse median for them on LOS ($+2.5$ to $+3.7^\circ$): their errors are systematic (bias-like), so averaging and weighting do little. (iii) At $K=1$ RBF/RFF are far better on NLOS (95th percentile $43/49^\circ$ against $125^\circ$ for OLS) and on mixed ($43/46^\circ$ against $86^\circ$), while on LOS the physics estimators are better (MUSIC $27^\circ$ against $40^\circ$ for RBF). (iv) The largest median gain of a weighting over equal weights for the learning-based estimators is below $1^\circ$ ($0.7^\circ$); the ``about $20^\circ$'' gain quoted in the presentation refers to the 95th percentile of the physics estimators on NLOS and mixed data ($21^\circ$ for PDDA on NLOS with $K=5$). A $20^\circ$ angle error corresponds to about 47\,cm at a range of 3\,m.
+\textbf{Observations.} (i) The physics-based estimators gain strongly from own-$\sigma$ weights, e.g.\ mixed, $K=10$, median/95th percentile: OLS $12.3/30.9^\circ\to7.8/18.2^\circ$; on NLOS the OLS 95th percentile falls from $51.7^\circ$ to $33.4^\circ$. Own $\sigma$ gives the best 95th percentile for OLS, MUSIC and PDDA in all scenarios at $K=5$ and $K=10$; on LOS the median gain is within $1^\circ$. (ii) RBF and RFF gain at most $0.7^\circ$ in the median and $1.8^\circ$ in the 95th percentile from any weighting, and own $\sigma$ gives a worse median for them on LOS ($+0.7$ to $+1.4^\circ$): their errors are systematic (bias-like), so averaging and weighting do little. (iii) At $K=1$ RBF/RFF are far better on NLOS (95th percentile $44/46^\circ$ against $114^\circ$ for OLS) and on mixed ($42/44^\circ$ against $90^\circ$), while on LOS the physics estimators are better (MUSIC $27^\circ$ against $39^\circ$ for RBF). (iv) The largest median gain of a weighting over equal weights for the learning-based estimators is below $1^\circ$ ($0.7^\circ$); the ``about $20^\circ$'' gain quoted in the presentation refers to the 95th percentile of the physics estimators on NLOS and mixed data ($21^\circ$ for OLS on NLOS with $K=5$). A $20^\circ$ angle error corresponds to about 47\,cm at a range of 3\,m.
 
 \begin{center}\includegraphics[width=0.72\textwidth]{fig29.png}\par\smallskip
 \begin{minipage}{\textwidth}\small\textbf{Figure 29:} 95th-percentile 2D angle error with equal weights and with own-$\sigma$ weights for $K=1,5,10$ packets per anchor. At $K=1$ the weights have no effect.\end{minipage}\end{center}

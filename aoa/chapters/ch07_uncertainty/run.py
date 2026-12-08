@@ -47,3 +47,5 @@ def figures(cfg):
     make(cfg)
     tables_fig27.table16(cfg)
     tables_fig27.fig27(cfg)
+    from aoa.viz.text_tables import symbol_table
+    symbol_table(cfg, 15, "table15_uncertainty_parameters")

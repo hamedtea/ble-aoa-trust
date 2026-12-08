@@ -18,7 +18,7 @@ def make_fit_predict(d, cfg):
         tr = np.where(trm)[0]
         O = fit_offsets(Q, A_true, anc, los, trm)
         ftr, fte = phase_features(Q, anc, tr, O), phase_features(Q, anc, te, O)
-        m = RFF(28, r["features"], r["ridge"], r["seed"], r["bandwidth_multiplier"], r["bandwidth_subsample"], r["bandwidth_seed"]).fit(ftr, T[tr])
+        m = RFF.from_cfg(cfg).fit(ftr, T[tr])
         t, Pe = m.predict(fte)
         ve = m.resid_var * np.einsum("ij,ji->i", Pe, cho_solve(m.cf, Pe.T))
         return dict(t=t, v=m.resid_var + ve, ve=ve, F=fte, s=m.s, R=T[te] - t)

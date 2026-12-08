@@ -14,3 +14,5 @@ def figures(cfg):
     tables.make(cfg)
     for m in (fig_trust, fig_map, fig_pairs, fig_sigma_ec, fig_gated_flow, fig_gated):
         m.make(cfg)
+    from aoa.viz import diagrams
+    diagrams.fig45(cfg)         # Figure 45: repository layout of Section 11.4

@@ -83,3 +83,5 @@ def figures(cfg):
     with open(out / "table18_wae_k10.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["estimator", "weights", "LOS", "NLOS", "mixed"]); w.writerows(table18(res))
     figs.fig28(cfg, res); figs.fig29(cfg, res)
+    from aoa.viz.text_tables import symbol_table
+    symbol_table(cfg, 17, "table17_weighting_parameters")

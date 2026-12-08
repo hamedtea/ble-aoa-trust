@@ -5,10 +5,10 @@
 \centering\small\renewcommand{\arraystretch}{1.05}
 \begin{tabular}{@{}lcccccc@{}}\toprule
 2D angle error, median & u-blox & OLS & MUSIC & PDDA & RBF & RFF\\\midrule
-LOS & \textbf{7.1}$^\circ$ & 11.2$^\circ$ & 10.5$^\circ$ & 10.6$^\circ$ & 15.2$^\circ$ & 16.8$^\circ$\\
-NLOS & 26.8$^\circ$ & 30.9$^\circ$ & 31.6$^\circ$ & 31.8$^\circ$ & \textbf{21.9}$^\circ$ & 23.0$^\circ$\\\bottomrule
+LOS & \textbf{7.1}$^\circ$ & 11.2$^\circ$ & 10.5$^\circ$ & 10.6$^\circ$ & 15.2$^\circ$ & 16.2$^\circ$\\
+NLOS & 26.8$^\circ$ & 30.9$^\circ$ & 31.6$^\circ$ & 31.8$^\circ$ & \textbf{21.9}$^\circ$ & 22.7$^\circ$\\\bottomrule
 \end{tabular}\par\smallskip
-\raggedright\small (u-blox is the \texttt{est\_raw} single-packet angle.) The 90th percentile on NLOS is 84--90$^\circ$ for the physics estimators and 40--43$^\circ$ for RBF and RFF. Position, mixed set, $K=1$: median 7.8~dm, 95th percentile 21.6~dm; for the 48\% marked \emph{trusted} 5.9 and 11.8~dm, precision 0.99 (Table~26). Gated (15~dm, 90\%): yield 22\% LOS, 3\% NLOS, 11\% mixed; 95th percentile of the valid positions 7.6~dm (Table~30).
+\raggedright\small (u-blox is the \texttt{est\_raw} single-packet angle.) The 90th percentile on NLOS is 84--90$^\circ$ for the physics estimators and 40--42$^\circ$ for RBF and RFF. Position, mixed set, $K=1$: median 7.8~dm, 95th percentile 21.6~dm; for the 48\% marked \emph{trusted} 5.9 and 11.8~dm, precision 0.99 (Table~26). Gated (15~dm, 90\%): yield 22\% LOS, 3\% NLOS, 11\% mixed; 95th percentile of the valid positions 7.6~dm (Table~30).
 \end{todobox}
 
 \textbf{Reading paths.} Chapters 1--4: measurement and model. Chapters 5--6: estimators and how to judge them. Chapters 7--10: the RFF uncertainty, weights (8), position (9), flags and the gated selection (10). Chapter 11: limitations, checklist, open tasks and the code repository.

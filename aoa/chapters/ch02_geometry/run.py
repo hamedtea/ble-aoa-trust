@@ -13,4 +13,6 @@ def run(cfg):
 
 def figures(cfg):
     from . import figs
+    from aoa.viz import diagrams
     figs.make(cfg)
+    diagrams.fig1(cfg)          # Figure 1 (Chapter 1 has no group of its own)
