@@ -30,3 +30,6 @@ archive/*.json
 *.out
 *.toc
 *.synctex.gz
+
+# personal Claude Code settings
+.claude/settings.local.json

@@ -1,6 +1,11 @@
 # ble-aoa-trust — project memory for Claude (setup of V1.1.1, 2026-12-07)
 
-Read this first, then `.claude/memory/` (STATE.md, DECISIONS.md, USER.md) and `.claude/AGENT_RULES.md`.
+Claude Code loads this file and the files imported below at the start of every session in this folder.
+Agents and their rules: `.claude/AGENT_RULES.md`. How colleagues use this setup: `.claude/README.md`.
+
+@.claude/memory/STATE.md
+@.claude/memory/DECISIONS.md
+@.claude/memory/USER.md
 
 ## What this is
 Reproducible code + LaTeX tutorial (94 pages) for BLE angle-of-arrival with trust flags (Hamed Talebian, Mid Sweden
@@ -25,3 +30,5 @@ cd tutorial && make                   # 94 pages -> cp main.pdf ../results/tutor
 4. Quote the protocol (random / time-block / LOPO) with every number, and tau_q in Chapter 10. LOPO is the honest protocol.
 5. Version bumps: pyproject.toml, aoa/__init__.py, CITATION.cff (`cff-version` stays 1.2.0), CHANGELOG.md, README status.
 6. Commits/patches authored as hamedtea; Hamed pushes himself (patches with `git am`, or a release zip rsync'ed into a clone).
+7. `.claude/memory/` is shared through Git: changes reach others only when committed and pushed; Hamed approves them.
+   Never commit `.claude/settings.local.json` (personal permissions; ignored in .gitignore).

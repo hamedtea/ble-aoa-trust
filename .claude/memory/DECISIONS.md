@@ -1,6 +1,7 @@
 # Decision log (newest first). Add a line for every decision the user takes; never rewrite old lines.
 
 - 2026-12-08 Separate Claude memory (CLAUDE.md, .claude/memory) and agents (.claude/agents) for the V1.1.1 setup.
+- 2026-12-08 CLAUDE.md imports the memory files; .claude/README.md for colleagues; .claude/settings.local.json ignored.
 - 2026-12-07 Release V1.1.1 = everything after v1.1.0 in ONE version (the interim 1.2.0 / 1.3.0 numbers were dropped).
   requirements.txt (minimums) + requirements-lock.txt (tested). CITATION cff-version fixed to schema 1.2.0.
 - 2026-12-07 Time-block folds: user rejected the shared-clock version ("you must sample the same time block from all

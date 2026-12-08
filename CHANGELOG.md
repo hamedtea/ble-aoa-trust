@@ -5,6 +5,8 @@
 - Claude setup for V1.1.1: project memory (`CLAUDE.md`, `.claude/memory/` STATE, DECISIONS, USER) and subagents
   (`.claude/agents/`, ON: verifier, leakage-auditor, reviewer, text-sync, release-gate, memory-keeper; `.claude/agents-off/`:
   figure-stylist, experiment-worker, deck-sync), rules in `.claude/AGENT_RULES.md`, switch with `.claude/agents.sh`.
+- `CLAUDE.md` imports the memory files (`@.claude/memory/...`); `.claude/README.md` explains the setup to colleagues;
+  `.claude/settings.local.json` is ignored.
 
 ## 1.1.1 - 2026-12-07
 
